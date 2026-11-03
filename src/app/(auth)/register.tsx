@@ -40,6 +40,7 @@ export default function RegisterScreen() {
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
   const confirmRef = useRef<TextInputInstance>(null);
+  const requestInFlight = useRef(false);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -54,6 +55,7 @@ export default function RegisterScreen() {
   };
 
   const handleRegister = async () => {
+    if (requestInFlight.current) return;
     Keyboard.dismiss();
     setServerError(null);
 
@@ -66,6 +68,7 @@ export default function RegisterScreen() {
     setFieldErrors(errors);
     if (Object.values(errors).some(Boolean)) return;
 
+    requestInFlight.current = true;
     setIsSubmitting(true);
     try {
       const details = {
@@ -75,12 +78,13 @@ export default function RegisterScreen() {
       };
       // Send a verification code first — the account is only created after
       // the code is confirmed on the next screen.
-      await authService.sendRegisterOtp(details);
-      setPendingRegistration(details);
+      const response = await authService.sendRegisterOtp(details);
+      setPendingRegistration(details, response);
       router.push('/verify-email');
     } catch (error: any) {
       setServerError(error?.message ?? 'Registration failed. Please try again.');
     } finally {
+      requestInFlight.current = false;
       setIsSubmitting(false);
     }
   };

@@ -19,7 +19,7 @@ export default function AboutPaymi() {
       <Text style={styles.heading}>Support and privacy</Text>
       <Text style={styles.body}>Contact Kaliam at support@paymi.co.uk for help or privacy questions. Do not include passwords or unnecessary customer information.</Text>
       <Text accessibilityRole="link" style={styles.link} onPress={() => Linking.openURL('mailto:support@paymi.co.uk').catch(() => {})}>Email support@paymi.co.uk</Text>
-      <Text accessibilityRole="link" style={styles.link} onPress={() => Linking.openURL('tel:+447534333494').catch(() => {})}>Call 07534 333494</Text>
+      <Text accessibilityRole="link" style={styles.link} onPress={() => Linking.openURL('tel:+447534333494').catch(() => {})}>Call 07492165985</Text>
       <Link href="/promotions" style={styles.link}>Browse public promotions</Link>
       {!isAuthenticated && <Link href="/(auth)/forgot-password" style={styles.link}>Recover account access</Link>}
       <Link href="/chat-safety" style={styles.link}>Community rules and chat safety</Link>

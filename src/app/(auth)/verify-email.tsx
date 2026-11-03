@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -22,20 +22,23 @@ import { OtpInput } from '@/features/auth/components/otp-input';
 import {
   clearPendingRegistration,
   getPendingRegistration,
+  updatePendingRegistrationDelivery,
 } from '@/features/auth/pending-registration';
+import { useResendCountdown } from '@/features/auth/use-resend-countdown';
 import authService from '@/services/authService';
-const RESEND_COOLDOWN = 60;
 
 export default function VerifyEmailScreen() {
   const { register } = useAuth();
   const router = useRouter();
   const pending = getPendingRegistration();
+  const requestInFlight = useRef(false);
 
   const [code, setCode] = useState('');
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [resendIn, setResendIn] = useState(RESEND_COOLDOWN);
+  const [resendAt, setResendAt] = useState(pending?.resendAt ?? 0);
+  const resendIn = useResendCountdown(resendAt);
 
   // If someone lands here without pending details, send them back.
   useEffect(() => {
@@ -44,44 +47,43 @@ export default function VerifyEmailScreen() {
     }
   }, [pending, router]);
 
-  // Resend countdown.
-  useEffect(() => {
-    if (resendIn <= 0) return;
-    const timer = setInterval(() => setResendIn((s) => s - 1), 1000);
-    return () => clearInterval(timer);
-  }, [resendIn]);
-
   const handleVerify = useCallback(
     async (otp: string) => {
-      if (!pending || otp.length !== 6 || isSubmitting) return;
+      if (!pending || !/^\d{6}$/.test(otp) || requestInFlight.current) return;
+      requestInFlight.current = true;
       Keyboard.dismiss();
       setServerError(null);
       setIsSubmitting(true);
       try {
-        await register({ ...pending, otp });
+        const { resendAt: _resendAt, ...details } = pending;
+        await register({ ...details, otp });
         clearPendingRegistration();
         // Navigation is handled by the protected route guards.
       } catch (error: any) {
         setServerError(error?.message ?? 'Verification failed. Please try again.');
         setCode('');
       } finally {
+        requestInFlight.current = false;
         setIsSubmitting(false);
       }
     },
-    [pending, register, isSubmitting]
+    [pending, register]
   );
 
   const handleResend = async () => {
-    if (!pending || resendIn > 0 || isResending) return;
+    if (!pending || resendIn > 0 || requestInFlight.current) return;
+    requestInFlight.current = true;
     setServerError(null);
     setIsResending(true);
     try {
-      await authService.sendRegisterOtp(pending);
+      const { resendAt: _resendAt, ...details } = pending;
+      const response = await authService.sendRegisterOtp(details);
       setCode('');
-      setResendIn(RESEND_COOLDOWN);
+      setResendAt(updatePendingRegistrationDelivery(response));
     } catch (error: any) {
       setServerError(error?.message ?? 'Could not resend the code. Please try again.');
     } finally {
+      requestInFlight.current = false;
       setIsResending(false);
     }
   };
@@ -116,8 +118,9 @@ export default function VerifyEmailScreen() {
 
             <Text style={styles.title}>Check your email</Text>
             <Text style={styles.subtitle}>
-              We sent a 6-digit code to{'\n'}
+              Check the inbox and spam folder for{'\n'}
               <Text style={styles.emailText}>{pending.email}</Text>
+              {'\n'}Enter the 6-digit code to create your account. If this email already has an account, follow the sign-in instructions in the email.
             </Text>
           </Animated.View>
 
@@ -131,7 +134,7 @@ export default function VerifyEmailScreen() {
                 if (serverError) setServerError(null);
               }}
               onComplete={handleVerify}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isResending}
               error={Boolean(serverError)}
             />
 
@@ -139,7 +142,7 @@ export default function VerifyEmailScreen() {
               title="Verify & Create Account"
               onPress={() => handleVerify(code)}
               loading={isSubmitting}
-              disabled={code.length !== 6}
+              disabled={code.length !== 6 || isResending}
               style={styles.submitButton}
             />
 
@@ -149,7 +152,7 @@ export default function VerifyEmailScreen() {
                   Resend code in {resendIn}s
                 </Text>
               ) : (
-                <TouchableOpacity onPress={handleResend} disabled={isResending} hitSlop={8}>
+                <TouchableOpacity onPress={handleResend} disabled={isResending || isSubmitting} hitSlop={8}>
                   <Text style={styles.resendLink}>
                     {isResending ? 'Sending…' : 'Resend code'}
                   </Text>
@@ -164,6 +167,14 @@ export default function VerifyEmailScreen() {
             hitSlop={8}
           >
             <Text style={styles.changeEmailText}>Wrong email? Go back and edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.changeEmail}
+            onPress={() => { clearPendingRegistration(); router.replace('/login'); }}
+            disabled={isSubmitting || isResending}
+            hitSlop={8}
+          >
+            <Text style={styles.changeEmailText}>Already registered? Sign in</Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>

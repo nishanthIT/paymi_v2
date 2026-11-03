@@ -24,6 +24,7 @@ export function OtpInput({ value, onChange, onComplete, disabled, error, autoFoc
   const [focused, setFocused] = useState(false);
 
   const handleChange = (text: string) => {
+    if (disabled) return;
     const digits = text.replace(/\D/g, '').slice(0, OTP_LENGTH);
     onChange(digits);
     if (digits.length === OTP_LENGTH) {
@@ -53,9 +54,11 @@ export function OtpInput({ value, onChange, onComplete, disabled, error, autoFoc
     <Pressable
       style={styles.row}
       onPress={() => inputRef.current?.focus()}
+      disabled={disabled}
       accessibilityLabel="Verification code input"
     >
       {boxes}
+      {/* Filter before limiting, so pasting "123 456" keeps all six digits. */}
       <TextInput
         ref={inputRef}
         style={styles.hiddenInput}
@@ -64,7 +67,6 @@ export function OtpInput({ value, onChange, onComplete, disabled, error, autoFoc
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
-        maxLength={OTP_LENGTH}
         editable={!disabled}
         autoFocus={autoFocus}
         onFocus={() => setFocused(true)}

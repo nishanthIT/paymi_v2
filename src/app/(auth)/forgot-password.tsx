@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -19,6 +19,8 @@ import { PrimaryButton } from '@/components/ui/primary-button';
 import { ErrorBanner, TextField } from '@/components/ui/text-field';
 import { BorderRadius, Colors, Shadows, Spacing, Typography } from '@/constants/theme';
 import { OtpInput } from '@/features/auth/components/otp-input';
+import { otpResendDeadline } from '@/features/auth/otp-delivery';
+import { useResendCountdown } from '@/features/auth/use-resend-countdown';
 import authService from '@/services/authService';
 import {
   validateConfirmPassword,
@@ -26,13 +28,12 @@ import {
   validatePassword,
 } from '@/utils/validation';
 
-const RESEND_COOLDOWN = 60;
-
 type Step = 'email' | 'reset' | 'done';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const confirmRef = useRef<TextInputInstance>(null);
+  const requestInFlight = useRef(false);
 
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
@@ -46,49 +47,50 @@ export default function ForgotPasswordScreen() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [resendIn, setResendIn] = useState(0);
-
-  useEffect(() => {
-    if (resendIn <= 0) return;
-    const timer = setInterval(() => setResendIn((s) => s - 1), 1000);
-    return () => clearInterval(timer);
-  }, [resendIn]);
+  const [resendAt, setResendAt] = useState(0);
+  const resendIn = useResendCountdown(resendAt);
 
   const handleSendCode = async () => {
+    if (requestInFlight.current) return;
     Keyboard.dismiss();
     setServerError(null);
     const error = validateEmail(email);
     setEmailError(error);
     if (error) return;
 
+    requestInFlight.current = true;
     setIsSubmitting(true);
     try {
-      await authService.forgotPassword(email.trim().toLowerCase());
+      const response = await authService.forgotPassword(email.trim().toLowerCase());
       setStep('reset');
-      setResendIn(RESEND_COOLDOWN);
+      setResendAt(otpResendDeadline(response));
     } catch (err: any) {
       setServerError(err?.message ?? 'Could not send the reset code. Please try again.');
     } finally {
+      requestInFlight.current = false;
       setIsSubmitting(false);
     }
   };
 
   const handleResend = async () => {
-    if (resendIn > 0 || isResending) return;
+    if (resendIn > 0 || requestInFlight.current) return;
+    requestInFlight.current = true;
     setServerError(null);
     setIsResending(true);
     try {
-      await authService.forgotPassword(email.trim().toLowerCase());
+      const response = await authService.forgotPassword(email.trim().toLowerCase());
       setCode('');
-      setResendIn(RESEND_COOLDOWN);
+      setResendAt(otpResendDeadline(response));
     } catch (err: any) {
       setServerError(err?.message ?? 'Could not resend the code. Please try again.');
     } finally {
+      requestInFlight.current = false;
       setIsResending(false);
     }
   };
 
   const handleReset = async () => {
+    if (requestInFlight.current) return;
     Keyboard.dismiss();
     setServerError(null);
 
@@ -96,12 +98,13 @@ export default function ForgotPasswordScreen() {
     const confError = validateConfirmPassword(newPassword, confirmPassword);
     setPasswordError(pwdError);
     setConfirmError(confError);
-    if (code.length !== 6) {
+    if (!/^\d{6}$/.test(code)) {
       setServerError('Please enter the 6-digit code from your email.');
       return;
     }
     if (pwdError || confError) return;
 
+    requestInFlight.current = true;
     setIsSubmitting(true);
     try {
       await authService.resetPassword({
@@ -110,9 +113,13 @@ export default function ForgotPasswordScreen() {
         newPassword,
       });
       setStep('done');
+      setCode('');
+      setNewPassword('');
+      setConfirmPassword('');
     } catch (err: any) {
       setServerError(err?.message ?? 'Could not reset your password. Please try again.');
     } finally {
+      requestInFlight.current = false;
       setIsSubmitting(false);
     }
   };
@@ -159,9 +166,9 @@ export default function ForgotPasswordScreen() {
               <>
                 <Text style={styles.title}>Enter reset code</Text>
                 <Text style={styles.subtitle}>
-                  If an account exists for{' '}
-                  <Text style={styles.emailText}>{email.trim().toLowerCase()}</Text>, a code is on
-                  its way. Enter it below with your new password.
+                  Check the inbox and spam folder for{' '}
+                  <Text style={styles.emailText}>{email.trim().toLowerCase()}</Text>.
+                  {' '}If you receive a reset code, enter it below with your new password. Otherwise, follow the instructions in the email.
                 </Text>
               </>
             )}
@@ -218,7 +225,7 @@ export default function ForgotPasswordScreen() {
                       setCode(next);
                       if (serverError) setServerError(null);
                     }}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isResending}
                     error={Boolean(serverError)}
                     autoFocus
                   />
@@ -227,7 +234,7 @@ export default function ForgotPasswordScreen() {
                     {resendIn > 0 ? (
                       <Text style={styles.resendHint}>Resend code in {resendIn}s</Text>
                     ) : (
-                      <TouchableOpacity onPress={handleResend} disabled={isResending} hitSlop={8}>
+                      <TouchableOpacity onPress={handleResend} disabled={isResending || isSubmitting} hitSlop={8}>
                         <Text style={styles.resendLink}>
                           {isResending ? 'Sending…' : 'Resend code'}
                         </Text>
@@ -278,8 +285,17 @@ export default function ForgotPasswordScreen() {
                     title="Reset Password"
                     onPress={handleReset}
                     loading={isSubmitting}
+                    disabled={isResending || code.length !== 6}
                     style={styles.submitButton}
                   />
+                  <TouchableOpacity
+                    style={styles.resendRow}
+                    onPress={() => { setStep('email'); setCode(''); setNewPassword(''); setConfirmPassword(''); setServerError(null); }}
+                    disabled={isSubmitting || isResending}
+                    hitSlop={8}
+                  >
+                    <Text style={styles.resendLink}>Use a different email</Text>
+                  </TouchableOpacity>
                 </>
               )}
             </View>
