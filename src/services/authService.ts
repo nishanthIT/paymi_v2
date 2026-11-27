@@ -1,4 +1,5 @@
 import { cachedSessionMatches } from '@/utils/cached-session';
+import { readLocalSession } from '@/utils/local-session';
 import { isAxiosError } from 'axios';
 import api from './api';
 import { secureStorage } from '@/utils/secureStorage';
@@ -145,6 +146,11 @@ class AuthService {
     } catch {
       return null;
     }
+  }
+
+  /** Launch must depend only on device storage. Server authorization still runs on every API call. */
+  async restoreLocalSession(): Promise<AuthUser | null> {
+    return readLocalSession<AuthUser>(secureStorage);
   }
 
   /**

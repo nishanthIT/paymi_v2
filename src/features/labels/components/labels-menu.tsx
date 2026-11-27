@@ -154,7 +154,7 @@ export function EditorMenu({ labels, extra = [] }: { labels: LabelDraftApi; extr
         onSubmit={async (name) => {
           try {
             await library.saveDraft(labels.draft, name);
-            showToast('Saved — find it under Labels › Saved', 'success');
+            showToast('Saved — find it under Price Labels › Saved', 'success');
           } catch (e: any) {
             showToast(e?.message ?? 'Couldn’t save', 'error');
           }

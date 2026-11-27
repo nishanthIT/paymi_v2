@@ -12,6 +12,7 @@ export interface ExpiryProduct {
   productCategory?: string | null;
   categoryId?: string | null;
   categoryName?: string | null;
+  categoryReminderDays?: number[] | null;
   expiryDate: string;
   quantity: number;
   batchNumber?: string | null;

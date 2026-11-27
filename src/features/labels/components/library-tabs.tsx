@@ -279,8 +279,8 @@ export function CommunityTab() {
   return (
     <EmptyState
       icon="account-group-outline"
-      title="No community templates"
-      note="PayMi doesn’t have template sharing yet, so there’s nothing to browse here. Your drafts and saved labels stay private to your shop — nothing is shared from Labels."
+      title="No shared designs yet"
+      note="Design sharing isn’t available yet. Your drafts and saved labels stay private to your shop — nothing is shared from Price Labels."
     />
   );
 }

@@ -1,6 +1,9 @@
 import { supermarketCacheKey } from '@/features/supermarkets/selection';
+import { usePricingRevision } from '@/features/compare/hooks/use-pricing-revision';
+import { CatalogBackground } from '@/features/products/catalog-background';
 import React, { useState } from 'react';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { defaultShouldDehydrateQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,6 +16,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { registerListMutationDefaults } from '@/features/lists/mutation-defaults';
+import { activateLocalLists, initializeLocalListSession } from '@/features/lists/local/runtime';
 import { registerPriceReportMutationDefaults } from '@/features/price-reports/hooks';
 import {
   QUERY_PERSIST_MAX_AGE,
@@ -38,9 +42,11 @@ const navigationTheme = {
 
 function RootNavigator() {
   const { isAuthenticated, isRestoring } = useAuth();
+  usePricingRevision(isAuthenticated && !isRestoring);
 
   return (
     <>
+      <CatalogBackground enabled={isAuthenticated && !isRestoring} />
       {/* Preserve the launch URL until auth is known, including saved chat links. */}
       {!isRestoring && (
         <Stack screenOptions={{ headerShown: false }}>
@@ -74,11 +80,23 @@ function ScopedCache({ children, cacheKey }: { children: React.ReactNode; cacheK
     registerListMutationDefaults(client);
     registerPriceReportMutationDefaults(client);
     setActiveQueryClient(client);
+    activateLocalLists(cacheKey, client);
     return { client, persister: createQueryPersister(cacheKey) };
   });
   return <PersistQueryClientProvider client={cache.client}
-    persistOptions={{ persister: cache.persister, maxAge: QUERY_PERSIST_MAX_AGE, buster: 'verified-supermarket-v2' }}
-    onSuccess={() => { cache.client.resumePausedMutations().then(() => cache.client.invalidateQueries()); }}>
+    persistOptions={{ persister: cache.persister, maxAge: QUERY_PERSIST_MAX_AGE, buster: 'verified-supermarket-v2',
+      dehydrateOptions: { shouldDehydrateQuery: query =>
+        !['product-barcode', 'product-search', 'list', 'lists'].includes(String(query.queryKey[0])) && defaultShouldDehydrateQuery(query) },
+    }}
+    onSuccess={async () => {
+      // Retire old disposable lookup blobs without resetting business queries or queued mutations.
+      cache.client.removeQueries({ queryKey: ['product-barcode'] });
+      cache.client.removeQueries({ queryKey: ['product-search'], type: 'inactive' });
+      await initializeLocalListSession();
+      // Mounted stale queries refresh themselves. Invalidating everything here
+      // creates a second launch request burst (including fresh home content).
+      void cache.client.resumePausedMutations().catch(() => {});
+    }}>
     {children}
   </PersistQueryClientProvider>;
 }

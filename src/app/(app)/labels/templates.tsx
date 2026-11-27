@@ -30,7 +30,7 @@ export default function PickTemplateScreen() {
 
   return (
     <LabelsScreen
-      title="Pick a template"
+      title="Signs & posters"
       right={
         <Pressable
           onPress={() => setShowAll((v) => !v)}

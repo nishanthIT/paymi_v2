@@ -28,7 +28,7 @@ export function toLookupResult(product: Product): CatalogueLookupResult {
 /** Exact-string lookup; null = unknown code. Throws on network/server failure. */
 export async function lookupBarcode(barcode: string): Promise<CatalogueLookupResult | null> {
   const product = await listApi.fetchProductByBarcode(barcode);
-  return product ? toLookupResult(product) : null;
+  return product ? toLookupResult(await listApi.fetchProductPricing(product)) : null;
 }
 
 export async function searchCatalogue(query: string): Promise<CatalogueLookupResult[]> {

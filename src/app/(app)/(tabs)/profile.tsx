@@ -121,7 +121,7 @@ export default function ProfileScreen() {
         icon: 'cash-outline',
         feature: 'feature.supplier_payouts',
       },
-      { route: '/(app)/labels', label: 'Labels', section: 'business', icon: 'pricetags-outline' },
+      { route: '/(app)/labels', label: 'Price Labels', section: 'business', icon: 'pricetags-outline' },
       { route: '/(app)/shift-sheet', label: 'Shift Sheet', section: 'business', icon: 'receipt-outline', feature: 'feature.shift_sheet' },
       { route: '/(app)/vat-calculator', label: 'VAT Calculator', section: 'business', icon: 'calculator-outline' },
       { route: '/(app)/profit-calculator', label: 'Profit Calculator', section: 'business', icon: 'trending-up-outline' },
@@ -198,6 +198,7 @@ export default function ProfileScreen() {
               />
             )}
             <ProfileMenuRow icon="pricetag-outline" label="Report a Wrong Price" onPress={() => router.push('/(app)/report-price')} />
+            <ProfileMenuRow icon="download-outline" label="Cache storage" description="Download progress and products saved on this device" onPress={() => router.push('/(app)/cache-storage')} />
             <ProfileMenuRow icon="information-circle-outline" label="About PayMi" last onPress={() => router.push('/about')} />
           </ProfileMenu>
         </ProfileSection>

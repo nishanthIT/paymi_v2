@@ -16,7 +16,7 @@ import { ListPickerSheet } from '@/features/home/components/list-picker-sheet';
 import type { PromotionProduct } from '@/features/home/types';
 import * as listApi from '@/features/lists/api';
 import { listKeys } from '@/features/lists/keys';
-import type { ShoppingList } from '@/features/lists/types';
+import type { Product, ShoppingList } from '@/features/lists/types';
 import { formatSizeLabel } from '@/utils/pack-size';
 
 const toNumber = (value: number | string | null): number | null => {
@@ -45,7 +45,8 @@ export default function PromotionProductsScreen() {
   const [loadingListId, setLoadingListId] = useState<string | null>(null);
 
   const addMutation = useMutation({
-    mutationFn: (input: { listId: string; productId: string }) =>
+    networkMode: 'always', retry: false,
+    mutationFn: (input: { listId: string; productId: string; product: Product }) =>
       listApi.addProductToList(input),
   });
 
@@ -55,7 +56,7 @@ export default function PromotionProductsScreen() {
 
     setLoadingListId(list.id);
     addMutation.mutate(
-      { listId: list.id, productId: product.id },
+      { listId: list.id, productId: product.id, product: { id: product.id, title: product.title, barcode: product.barcode, img: product.img, category: product.category, lowestPrice: toNumber(product.offerPrice) ?? toNumber(product.price) } },
       {
         onSuccess: () => {
           setAddedTo((prev) => ({ ...prev, [product.id]: list.name }));

@@ -1,3 +1,4 @@
+import { listPriceLabel, collectionShopName } from '@/features/lists/pricing-state';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -158,7 +159,7 @@ export default function EmployeeListScreen() {
 }
 
 function ReadOnlyProductRow({ item }: { item: ListProduct }) {
-  const price = item.hasActiveOffer && item.offerPrice != null ? item.offerPrice : item.lowestPrice;
+  const priceLabel = listPriceLabel(item);
   return (
     <View style={[styles.row, item.isPurchased && styles.rowCollected]}>
       <View style={styles.imageWrapper}>
@@ -173,9 +174,9 @@ function ReadOnlyProductRow({ item }: { item: ListProduct }) {
             label={formatSizeLabel({ title: item.productName, packetSize: item.packetSize, retailSize: item.retailSize })}
           />
         </View>
-        <Text style={styles.productMeta} numberOfLines={1}>
-          £{price.toFixed(2)} · {item.shopName}
-        </Text>
+        {priceLabel !== null && <Text style={styles.productMeta} numberOfLines={1}>
+          {priceLabel} · {collectionShopName(item)}
+        </Text>}
         {(item.isUrgent || item.isPurchased) && (
           <View style={styles.badgeRow}>
             {item.isUrgent && <Text style={[styles.badge, styles.badgeUrgent]}>URGENT</Text>}

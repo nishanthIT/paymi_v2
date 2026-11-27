@@ -1,3 +1,6 @@
+import { positivePrice, formatProductPrice } from '@/utils/price';
+import { awaitingShop, collectionShopName } from '@/features/lists/pricing-state';
+import { collectionCategory } from '../model';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
@@ -41,10 +44,7 @@ interface CollectDetailsSheetProps {
   movingList?: boolean;
 }
 
-function money(value: number | null | undefined) {
-  if (value == null || Number.isNaN(Number(value))) return '—';
-  return `£${Number(value).toFixed(2)}`;
-}
+const money = formatProductPrice;
 
 /** Shared list-item details, with optional Collect Mode actions. */
 export function CollectDetailsSheet({
@@ -71,9 +71,9 @@ export function CollectDetailsSheet({
     selectedProduct?.shopId ?? null,
   );
   // Bundle items are locked to their shop, so skip the comparison fetch for them.
-  const canChangeShop = !!product && !product.bundlePromotionId && !!onChangeShop;
+  const canChangeShop = !!product && !awaitingShop(product) && !product.bundlePromotionId && !!onChangeShop;
   const compare = useCompareProduct(canChangeShop ? product?.productId : undefined);
-  const otherShops = (compare.data?.shops ?? []).filter((s) => s.shopId !== product?.shopId);
+  const otherShops = (compare.data?.shops ?? []).filter((s) => s.shopId !== product?.shopId && positivePrice(s.effectivePrice) !== null);
 
   const canMoveList =
     !!product && !product.bundlePromotionId && (!!onMoveToList || !!onMarkOutOfStock);
@@ -92,6 +92,7 @@ export function CollectDetailsSheet({
   if (!product) return <BottomSheet visible={false} onClose={onClose}>{null}</BottomSheet>;
 
   const aisle = product.aielNumber || product.locationCode;
+  const category = collectionCategory(product.category);
   const lastUpdated = livePrice?.lastUpdated
     ? new Date(livePrice.lastUpdated).toLocaleDateString()
     : null;
@@ -126,7 +127,7 @@ export function CollectDetailsSheet({
           </View>
           <View style={styles.heroInfo}>
             <Text style={styles.name} numberOfLines={3}>{product.productName}</Text>
-            {!!product.category && <Text style={styles.category} numberOfLines={1}>{product.category}</Text>}
+            {!!category && <Text style={styles.category} numberOfLines={1}>{category}</Text>}
           </View>
         </View>
 
@@ -149,7 +150,7 @@ export function CollectDetailsSheet({
                 Mark as Out of Stock
               </Text>
               <Text style={styles.actionHint} numberOfLines={2}>
-                Moves to Out of Stock under {product.shopName || 'Unknown Shop'} to buy later
+                Moves to Out of Stock under {collectionShopName(product)} to buy later
               </Text>
             </View>
             {movingList && <ActivityIndicator size="small" color={Colors.light.error} />}
@@ -163,12 +164,12 @@ export function CollectDetailsSheet({
         bounces={false}
         contentContainerStyle={styles.content}
       >
-        <View style={styles.priceCard}>
+        {!awaitingShop(product) && <View style={styles.priceCard}>
           <View style={styles.priceMain}>
             <Text style={styles.priceLabel}>Price at {product.shopName || 'shop'}</Text>
             <View style={styles.priceValueRow}>
-              <Text style={styles.priceValue}>{money(livePrice?.price ?? product.lowestPrice)}</Text>
-              {(livePrice?.hasActiveOffer ?? product.hasActiveOffer) && (
+              <Text style={styles.priceValue}>{product.isFreeItem ? 'Free' : money(livePrice ? livePrice.price : product.lowestPrice)}</Text>
+              {!product.isFreeItem && (livePrice?.hasActiveOffer ?? product.hasActiveOffer) && positivePrice(livePrice ? livePrice.price : product.lowestPrice) !== null && positivePrice(livePrice ? livePrice.originalPrice : product.originalPrice) !== null && (
                 <>
                   <Text style={styles.priceOriginal}>
                     {money(livePrice?.originalPrice ?? product.originalPrice)}
@@ -183,7 +184,7 @@ export function CollectDetailsSheet({
               <Text style={styles.priceUpdated}>Price last updated {lastUpdated}</Text>
             )}
           </View>
-        </View>
+        </View>}
 
         {onToggleUrgent && (
           <View style={styles.urgentRow}>
@@ -230,7 +231,7 @@ export function CollectDetailsSheet({
           ) : (
             <DetailRow icon="barcode-outline" label="Case barcode" value={product.caseBarcode || '—'} />
           )}
-          <DetailRow icon="storefront-outline" label="Shop" value={product.shopName || '—'} />
+          {!awaitingShop(product) && <DetailRow icon="storefront-outline" label="Shop" value={collectionShopName(product)} />}
           <DetailRow icon="location-outline" label="Aisle / shelf" value={aisle ? `Aisle ${aisle}` : 'Not mapped'} />
           <DetailRow icon="layers-outline" label="Quantity to collect" value={`${product.quantity}`} />
           {product.inHandStock != null && (

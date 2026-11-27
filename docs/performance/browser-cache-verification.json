@@ -1,0 +1,14 @@
+{
+  "browser": "150.0.7871.181",
+  "result": "pass",
+  "scenarios": [
+    "indexed read/write",
+    "coalesced usage count",
+    "older-write rejection",
+    "account/shop isolation",
+    "quota eviction retaining frequently used entries",
+    "scoped deletion",
+    "persistence across page reload",
+    "no browser runtime errors"
+  ]
+}

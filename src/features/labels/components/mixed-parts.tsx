@@ -58,12 +58,12 @@ export function LayoutRow({ layout, onPress }: { layout: MixedLayoutDefinition; 
 export function PrintSheetCard({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <View style={[styles.card, styles.printCard]}>
-      <Text style={styles.cardHeading}>Print sheet</Text>
+      <Text style={styles.cardHeading}>Paper size</Text>
       <Pressable
         onPress={onPress}
         style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
         accessibilityRole="button"
-        accessibilityLabel={`Print sheet: ${label}`}
+        accessibilityLabel={`Paper size: ${label}`}
       >
         <Text style={styles.selectorText}>{label}</Text>
         <Ionicons name="caret-down" size={16} color={T.textSecondary} />
@@ -203,7 +203,7 @@ export function GeneratePdfButton({ busy, onPress }: { busy: boolean; onPress: (
       ) : (
         <MaterialIcons name="picture-as-pdf" size={22} color="#FFFFFF" />
       )}
-      <Text style={styles.pdfText}>Generate PDF</Text>
+      <Text style={styles.pdfText}>Create PDF</Text>
     </Pressable>
   );
 }

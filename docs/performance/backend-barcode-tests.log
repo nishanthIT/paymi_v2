@@ -1,0 +1,16 @@
+✔ legacy barcode index exists and exact lookup still returns current price fields (1083.760961ms)
+✔ candidate union collapses multiple matching paths for the same product (8.593208ms)
+✔ lookup remains authenticated and rejects an unauthorized shop selection (36.488601ms)
+✔ normalization preserves checksums, case identities and arbitrary codes (1.009568ms)
+✔ indexed candidates bind all identifiers and retain field restrictions (0.322541ms)
+✔ misses and ambiguous matches never hydrate products or supplier prices (0.442737ms)
+✔ hydration is bounded by product id and retains exact case match and selected fields (0.263862ms)
+✔ catalog changes between candidate lookup and hydration cannot return a mismatched product (0.138402ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1863.868518

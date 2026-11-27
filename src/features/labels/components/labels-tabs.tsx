@@ -6,13 +6,13 @@ import { LabelTokens as T } from '../tokens';
 export type LabelsTabKey = 'new' | 'recent' | 'saved' | 'community';
 
 const TABS: { key: LabelsTabKey; label: string }[] = [
-  { key: 'new', label: 'New' },
+  { key: 'new', label: 'Create' },
   { key: 'recent', label: 'Recent' },
   { key: 'saved', label: 'Saved' },
-  { key: 'community', label: 'Community' },
+  { key: 'community', label: 'Shared designs' },
 ];
 
-/** New / Recent / Saved / Community tab strip — blue active with short thick underline. */
+/** Create / Recent / Saved / Shared designs tab strip — blue active with short thick underline. */
 export function LabelsTabs({
   active,
   onChange,

@@ -164,7 +164,7 @@ export default function ShelfLabelsScreen() {
     const sheetPages = paginate(expandInstances(items), settings.startAt, SHEET);
     const out = composeGridPages(sheetPages, (id) => job.get(id) ?? null, SHEET);
     const draft = labels.draft;
-    const title = mode === 'promo' ? 'Shelf labels · Promo' : 'Shelf labels · Standard';
+    const title = mode === 'promo' ? 'Offer price labels' : 'Shelf price labels';
     output.start({ title, pages: out }, (outcome) => {
       if (outcome === 'cancelled') return;
       // Only the owner can confirm the labels were used; offer, never assume.
@@ -217,7 +217,7 @@ export default function ShelfLabelsScreen() {
           {
             key: 'stock',
             title: 'Printing on yellow labels',
-            helper: 'Leave the yellow unprinted — the preview shows your stock colour',
+            helper: 'Use the yellow paper colour instead of printing a yellow background',
             value: settings.colouredStock,
             onChange: (v: boolean) => setSetting('colouredStock', v),
           },
@@ -225,7 +225,7 @@ export default function ShelfLabelsScreen() {
   ];
 
   return (
-    <LabelsScreen title="Shelf labels" right={<EditorMenu labels={labels} />}>
+    <LabelsScreen title={mode === 'promo' ? 'Offer price labels' : 'Shelf price labels'} right={<EditorMenu labels={labels} />}>
       <HandheldScanCapture
         active={labels.hydrated && !searchOpen && !editing && !startAtOpen && !sheetPickerOpen}
         onBarcode={addScan}

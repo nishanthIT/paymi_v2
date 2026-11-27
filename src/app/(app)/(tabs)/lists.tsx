@@ -22,6 +22,7 @@ import { listRemovalChoices } from '@/features/lists/list-management';
 import { ListCard } from '@/features/lists/components/list-card';
 import { ListCardsSkeleton } from '@/features/lists/components/list-skeletons';
 import { useCreateList, useLists } from '@/features/lists/hooks/use-lists';
+import { ListSyncIssues } from '@/features/lists/local/sync-status';
 import { useShopFeature } from '@/features/employees/permissions';
 import { collapseOutOfStockLists } from '@/features/lists/out-of-stock';
 import type { ShoppingList } from '@/features/lists/types';
@@ -114,6 +115,7 @@ export default function ListsScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={<ListSyncIssues />}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

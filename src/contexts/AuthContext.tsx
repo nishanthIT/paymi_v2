@@ -21,6 +21,8 @@ import { queryClient } from '@/lib/query-client';
 import { disconnectChatSocket } from '@/features/chat/socket';
 import { authEvents } from '@/utils/authEvents';
 import { logger } from '@/utils/logger';
+import { secureStorage } from '@/utils/secureStorage';
+import { setProductCacheSession } from '@/features/products/cache-session';
 
 type AuthStatus = 'restoring' | 'authenticated' | 'unauthenticated';
 
@@ -53,14 +55,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [shopsError, setShopsError] = useState<string | null>(null);
   const switchLock = useRef(false);
-  const loadShops = useCallback(async (identity: AuthUser) => {
+  const sessionGeneration = useRef(0);
+  const lastAccessRefresh = useRef(0);
+  const loadShops = useCallback(async (identity: AuthUser, localOnly = false) => {
+    const generation = sessionGeneration.current;
+    setProductCacheSession(null, null);
+    setProductCacheSession(identity, await secureStorage.getToken());
     const key = identityKey(identity);
     let data: SupermarketDirectory;
     try {
-      data = await getSupermarkets();
-      await AsyncStorage.setItem(`paymi.shops.${key}`, JSON.stringify(data));
+      if (localOnly) {
+        const cached = await AsyncStorage.getItem(`paymi.shops.${key}`);
+        if (!cached) return;
+        data = JSON.parse(cached);
+      } else {
+        data = await getSupermarkets();
+        await AsyncStorage.setItem(`paymi.shops.${key}`, JSON.stringify(data));
+      }
+      if (generation !== sessionGeneration.current) return;
       setShopsError(null);
     } catch (error: any) {
+      if (generation !== sessionGeneration.current) return;
+      if (localOnly) {
+        setDirectory(null); setActiveId(null); setSupermarketScope(null);
+        setShopsError('Your saved shop directory needs to be refreshed. Connect to restore your shops.');
+        return;
+      }
       // An offline launch can use its own saved directory. Every write is still authorized by the server.
       const cached = !error?.response && await AsyncStorage.getItem(`paymi.shops.${key}`);
       if (!cached) {
@@ -70,23 +90,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       data = JSON.parse(cached);
     }
-    const legacyCache = await AsyncStorage.getItem('paymi.query-cache.v1');
-    if (legacyCache) {
-      try {
-        if (JSON.parse(legacyCache)?.clientState?.mutations?.length) setShopsError('Older unsynced changes are saved on this device. Contact support to verify their original account and shop before restoring them.');
-      } catch { /* Leave old cache intact for review. */ }
-    }
     const saved = await AsyncStorage.getItem(`paymi.active-shop.${key}`);
+    if (generation !== sessionGeneration.current) return;
     const selected = selectSupermarket(data.supermarkets, saved, data.defaultSupermarketId);
     setDirectory(data); setActiveId(selected?.id ?? null); setSupermarketScope(selected?.id ?? null);
   }, []);
   const refreshSupermarkets = useCallback(async () => {
     if (!user) return;
+    const generation = sessionGeneration.current;
     const data = await getSupermarkets();
+    if (generation !== sessionGeneration.current) return;
     setDirectory(data);
     setShopsError((current) => current?.startsWith('Older unsynced changes') ? current : null);
     const storageKey = `paymi.active-shop.${identityKey(user)}`;
     const saved = await AsyncStorage.getItem(storageKey);
+    if (generation !== sessionGeneration.current) return;
     const selected = selectRefreshedSupermarket(data.supermarkets, activeId, saved, data.defaultSupermarketId);
     const nextId = selected?.id ?? null;
     if (nextId !== activeId) {
@@ -132,15 +150,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
-        const restoredUser = await authService.restoreSession();
+        const restoredUser = await authService.restoreLocalSession();
         if (cancelled) return;
-        if (restoredUser) await loadShops(restoredUser);
+        if (restoredUser) await loadShops(restoredUser, true);
         if (cancelled) return;
         setUser(restoredUser);
         setStatus(restoredUser ? 'authenticated' : 'unauthenticated');
       } catch (error: any) {
         logger.warn('Session restore failed:', error?.message);
         if (!cancelled) {
+          setProductCacheSession(null, null);
           setUser(null);
           setStatus('unauthenticated');
         }
@@ -152,9 +171,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadShops]);
 
+  // A potentially large legacy query blob is only inspected after local navigation is ready.
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void AsyncStorage.getItem('paymi.query-cache.v1').then(raw => {
+        if (!cancelled && raw && JSON.parse(raw)?.clientState?.mutations?.length) {
+          setShopsError('Older unsynced changes are saved on this device. Contact support to verify their original account and shop before restoring them.');
+        }
+      }).catch(() => {});
+    }, 1500);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [status]);
+
   // Global logout — fired by the API layer when a token expires (401).
   useEffect(() => {
     const unsubscribe = authEvents.subscribe(() => {
+      sessionGeneration.current += 1;
+      setProductCacheSession(null, null);
       disconnectChatSocket();
       queryClient.clear();
       setSupermarketScope(null); setDirectory(null); setActiveId(null);
@@ -167,19 +202,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Owners can change an employee's shop access at any time; pick it up when the app is reopened.
   useEffect(() => {
     if (status !== 'authenticated') return;
-    const sub = AppState.addEventListener('change', async (state) => {
-      if (state !== 'active') return;
+    let cancelled = false;
+    let pending = false;
+    const generation = sessionGeneration.current;
+    const refresh = async () => {
+      if (pending || cancelled) return;
+      pending = true;
+      lastAccessRefresh.current = Date.now();
       try {
         const fresh = await authService.restoreSession();
-        if (fresh) { setUser(fresh); await refreshSupermarkets(); }
+        if (!cancelled && generation === sessionGeneration.current && fresh) {
+          setUser(fresh);
+          await refreshSupermarkets();
+        }
       } catch (error: any) {
         logger.warn('Access refresh failed:', error?.message);
-      }
+      } finally { pending = false; }
+    };
+    // Let navigation and cached content paint before network validation begins.
+    const timer = setTimeout(() => {
+      if (Date.now() - lastAccessRefresh.current >= 60_000) void refresh();
+    }, 250);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refresh();
     });
-    return () => sub.remove();
+    return () => { cancelled = true; clearTimeout(timer); sub.remove(); };
   }, [status, refreshSupermarkets]);
 
   const login = useCallback(async (credentials: LoginCredentials) => {
+    sessionGeneration.current += 1;
     const response = await authService.login(credentials);
     await loadShops(response.user);
     setUser(response.user);
@@ -187,6 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadShops]);
 
   const register = useCallback(async (data: RegisterData) => {
+    sessionGeneration.current += 1;
     const response = await authService.register(data);
     await loadShops(response.user);
     setUser(response.user);
@@ -194,6 +246,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadShops]);
 
   const logout = useCallback(async () => {
+    sessionGeneration.current += 1;
+    setProductCacheSession(null, null);
     try { await authService.logout(); }
     finally {
     disconnectChatSocket();

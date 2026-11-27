@@ -1,0 +1,15 @@
+{
+  "note": "Expo export code and assets only; excludes native runtime and store compression. Runtime catalog/list databases are not bundled.",
+  "platforms": {
+    "ios": {
+      "bundledDatabaseAssets": 0,
+      "codeAndAssetsBytes": 12636563,
+      "files": 47
+    },
+    "android": {
+      "bundledDatabaseAssets": 0,
+      "codeAndAssetsBytes": 13694672,
+      "files": 51
+    }
+  }
+}

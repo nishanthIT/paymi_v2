@@ -1,0 +1,13 @@
+{
+  "result": "pass",
+  "browser": "150.0.7871.181",
+  "cachedScanNetworkRequests": 0,
+  "missNetworkRequests": 1,
+  "persistedAfterReload": true,
+  "offlineLookup": true,
+  "tombstoneApplied": true,
+  "existingCatalogUpgrade": true,
+  "indexedVariants": true,
+  "cacheInspectorPagination": true,
+  "paddedBarcodeSearch": true
+}

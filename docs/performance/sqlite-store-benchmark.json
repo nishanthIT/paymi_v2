@@ -1,0 +1,24 @@
+{
+  "host": {
+    "platform": "linux",
+    "release": "7.1.5+kali-amd64",
+    "arch": "x64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "node": "v24.21.0"
+  },
+  "database": "node:sqlite real file, Expo-compatible async adapter (not mobile native bridge)",
+  "records": 10000,
+  "estimatedBytes": 4485560,
+  "physicalMainDbBytes": 2936832,
+  "averageEstimatedRecordBytes": 448.556,
+  "coldOpenAndLookup": {
+    "samples": 50,
+    "p50ms": 0.10556599999995342,
+    "p95ms": 0.1623220000000174
+  },
+  "warmIndexedLookup": {
+    "samples": 1000,
+    "p50ms": 0.012125999999966552,
+    "p95ms": 0.014439999999922293
+  }
+}

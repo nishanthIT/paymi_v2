@@ -27,8 +27,8 @@ export interface ListProduct {
   aielNumber?: string;
   locationCode?: string;
   category: string;
-  lowestPrice: number;
-  originalPrice: number;
+  lowestPrice: number | null;
+  originalPrice: number | null;
   offerPrice: number | null;
   hasActiveOffer: boolean;
   shopName: string;
@@ -98,8 +98,8 @@ export interface AddProductResult {
     productAtShopId: string;
     quantity: number;
     productName: string;
-    lowestPrice: number;
-    originalPrice?: number;
+    lowestPrice: number | null;
+    originalPrice?: number | null;
     offerPrice?: number | null;
     hasActiveOffer?: boolean;
     shopName: string;
@@ -172,6 +172,7 @@ export interface PackOption {
 }
 
 export interface PackOptionsResult {
+  cachedAt?: number;
   productId: string;
   options: PackOption[];
   hasOptions: boolean;
@@ -187,6 +188,7 @@ export interface PriceTier {
 }
 
 export interface PriceTiersResult {
+  cachedAt?: number;
   productId: string;
   shopName: string | null;
   basePrice: number | null;

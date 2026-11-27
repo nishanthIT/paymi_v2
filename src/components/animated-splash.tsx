@@ -5,11 +5,11 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { Colors } from '@/constants/theme';
+import { markUsableStartup } from '@/features/scanner/startup-performance';
 
 interface AnimatedSplashProps {
   /** When true, the overlay fades out and unmounts. */
@@ -37,14 +37,12 @@ export function AnimatedSplash({ ready }: AnimatedSplashProps) {
 
   useEffect(() => {
     if (!ready) return;
-    logoScale.set(withTiming(1.08, { duration: 450 }));
+    markUsableStartup();
+    logoScale.set(withTiming(1.02, { duration: 120 }));
     overlayOpacity.set(
-      withDelay(
-        150,
-        withTiming(0, { duration: 450 }, (finished) => {
+        withTiming(0, { duration: 120 }, (finished) => {
           if (finished) runOnJS(setHidden)(true);
         }),
-      ),
     );
   }, [ready, logoScale, overlayOpacity]);
 

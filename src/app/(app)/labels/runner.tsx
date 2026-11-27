@@ -64,17 +64,17 @@ export default function ShelfRunnerScreen() {
     setErrors(null);
     const out = composeRunnerPages(strip, s.copies);
     const draft = labels.draft;
-    output.start({ title: 'Shelf liner', pages: out }, (outcome) => {
+    output.start({ title: 'Shelf message strips', pages: out }, (outcome) => {
       if (outcome === 'cancelled') return;
       library
-        .recordJob({ toolId: 'RUNNER', title: 'Shelf liner', summary: draftSummary(draft).summary, output: 'sheet', pages: out, copies: 1, outcome, draft })
+        .recordJob({ toolId: 'RUNNER', title: 'Shelf message strips', summary: draftSummary(draft).summary, output: 'sheet', pages: out, copies: 1, outcome, draft })
         .catch(() => {});
     });
   };
 
   return (
     <LabelsScreen
-      title="Shelf liner"
+      title="Shelf message strips"
       right={<EditorMenu labels={labels} extra={[{ key: 'help', icon: 'printer-outline', label: 'Printing & PDF help', onPress: () => setHelpOpen(true) }]} />}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -91,7 +91,7 @@ export default function ShelfRunnerScreen() {
 
         <Text style={styles.heading}>Message</Text>
         <LabelField
-          label="Headline"
+          label="Main message"
           value={s.headline}
           onChangeText={(headline) => set({ headline })}
           placeholder="e.g. SALE"
@@ -99,7 +99,7 @@ export default function ShelfRunnerScreen() {
           maxLength={24}
         />
         <LabelField
-          label="Supporting text"
+          label="Extra details"
           value={s.support}
           onChangeText={(support) => set({ support })}
           placeholder="e.g. UP TO 50% OFF"

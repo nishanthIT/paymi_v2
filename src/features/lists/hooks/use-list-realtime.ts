@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getChatSocket, joinShopLists, leaveShopLists } from '@/features/chat/socket';
 
 import { listKeys } from '../keys';
+import { refreshLocalListsFromServer } from '../local/runtime';
 
 /**
  * Global realtime subscription for shared shopping lists. Mount once (tabs
@@ -29,11 +30,12 @@ export function useListRealtime() {
 
       // Join now and re-join on every (re)connect — server room membership is
       // lost when the socket drops.
-      const join = () => joinShopLists(shopId);
+      const join = () => { joinShopLists(shopId); void refreshLocalListsFromServer().catch(() => {}); };
       join();
       socket.on('connect', join);
 
       const invalidate = (data?: { listId?: string }) => {
+        void refreshLocalListsFromServer(data?.listId).catch(() => {});
         if (data?.listId) {
           queryClient.invalidateQueries({ queryKey: listKeys.detail(data.listId) });
         }

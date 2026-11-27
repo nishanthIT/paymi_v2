@@ -8,6 +8,7 @@ import { runInNewContext } from 'node:vm';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import { defaultShouldDehydrateQuery, QueryClient, dehydrate } from '@tanstack/react-query';
 
 const require = createRequire(import.meta.url);
 // Use the installed SDK's route matcher and guard fallback logic. Only screen
@@ -47,14 +48,18 @@ function renderRoot(auth) {
     'react-native-gesture-handler': { GestureHandlerRootView: 'GestureHandlerRootView' },
     'react-native-reanimated': {},
     '@tanstack/react-query-persist-client': { PersistQueryClientProvider: 'PersistQueryClientProvider' },
+    '@tanstack/react-query': { defaultShouldDehydrateQuery },
     '@/features/supermarkets/selection': { supermarketCacheKey: () => 'test-shop' },
     '@/components/animated-splash': { AnimatedSplash: 'AnimatedSplash' },
     '@/components/ui/toast': { ToastProvider: 'ToastProvider' },
     '@/constants/theme': { Colors: { light: {} } },
     '@/contexts/AuthContext': { AuthProvider: 'AuthProvider', useAuth: () => ({ user: null, ...auth }) },
     '@/features/lists/mutation-defaults': { registerListMutationDefaults: () => {} },
+    '@/features/lists/local/runtime': { activateLocalLists: () => {}, initializeLocalListSession: async () => {} },
     '@/features/price-reports/hooks': { registerPriceReportMutationDefaults: () => {} },
-    '@/lib/query-client': { createQueryClient: () => ({}), createQueryPersister: () => ({}), setActiveQueryClient: () => {} },
+    '@/features/compare/hooks/use-pricing-revision': { usePricingRevision: () => {} },
+    '@/features/products/catalog-background': { CatalogBackground: () => null },
+    '@/lib/query-client': { createQueryClient: () => new QueryClient(), createQueryPersister: () => ({}), setActiveQueryClient: () => {} },
   };
   const source = readFileSync(join(appRoot, '_layout.tsx'), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React } }).outputText;
@@ -99,6 +104,24 @@ test('session restoration keeps the initial URL pending instead of redirecting b
   const root = renderRoot({ isRestoring: true, isAuthenticated: false });
   assert.equal(root.hasNavigator, false);
   assert.equal(root.nodes.find(n => n.type === 'AnimatedSplash').props.ready, false);
+});
+
+test('indexed product and list stores avoid duplicate query blobs while legacy paused mutations remain recoverable', () => {
+  const root = renderRoot({ isRestoring: false, isAuthenticated: true });
+  const provider = root.nodes.find(node => node.type === 'PersistQueryClientProvider');
+  const client = provider.props.client;
+  client.setQueryData(['product-barcode', '123'], { id: 'p1' });
+  client.setQueryData(['product-search', 'tea'], [{ id: 'p1' }]);
+  client.setQueryData(['list', 'list1'], { id: 'list1', products: [{ id: 'p1' }] });
+  client.getMutationCache().build(client, { mutationKey: ['lists', 'add-product'] }, {
+    status: 'pending', isPaused: true, variables: { listId: 'list1', productId: 'p1' },
+    context: undefined, data: undefined, error: null, failureCount: 0, failureReason: null, submittedAt: 1,
+  });
+  const snapshot = dehydrate(client, provider.props.persistOptions.dehydrateOptions);
+  assert.equal(snapshot.queries.length, 0);
+  assert.equal(snapshot.mutations.length, 1);
+  assert.equal(snapshot.mutations[0].state.variables.productId, 'p1');
+  client.clear();
 });
 
 for (const platform of ['ios', 'android', 'web']) {

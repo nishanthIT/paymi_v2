@@ -36,7 +36,7 @@ export function StartAtSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose} scrollable sheetStyle={styles.sheet}>
       <View style={styles.content}>
-        <Text style={styles.title}>Start at</Text>
+        <Text style={styles.title}>First label to print</Text>
         <Text style={styles.body}>
           Pick the first empty label on your sheet. Labels before it are left blank so you can reuse a
           part-used sheet.

@@ -17,7 +17,7 @@ export type LabelToolId =
 export interface LabelTool {
   id: LabelToolId;
   title: string;
-  /** Exact visible description from the reference landing screen. */
+  /** Plain-language description shown on the landing screen. */
   description: string;
   route: string;
 }
@@ -25,38 +25,38 @@ export interface LabelTool {
 export const LABEL_TOOLS: LabelTool[] = [
   {
     id: 'SEL_STANDARD',
-    title: 'SEL · Standard',
-    description: 'Shelf edge label — name, price and barcode',
+    title: 'Shelf price labels',
+    description: 'Print product names, prices and barcodes for your shelves',
     route: '/(app)/labels/shelf?mode=standard',
   },
   {
     id: 'SEL_PROMO',
-    title: 'SEL · Promo',
-    description: 'Shelf edge label for an offer — yellow stock or printed',
+    title: 'Offer price labels',
+    description: 'Highlight special prices and multi-buy offers on your shelves',
     route: '/(app)/labels/shelf?mode=promo',
   },
   {
     id: 'REDUCED_STICKER',
-    title: 'Reduced sticker',
-    description: 'Markdown sticker that goes on the item itself',
+    title: 'Reduced price stickers',
+    description: 'Print a lower price to stick directly on a product',
     route: '/(app)/labels/reduced',
   },
   {
     id: 'SHELF_TALKER',
-    title: 'Shelf talker',
-    description: 'Card that sticks out from the shelf edge',
+    title: 'Offer signs & posters',
+    description: 'Create shelf signs and A4 posters for your offers',
     route: '/(app)/labels/templates',
   },
   {
     id: 'SHELF_RUNNER',
-    title: 'Shelf liner / Shelf runner',
-    description: 'Long strip along the shelf edge — your message, no product',
+    title: 'Shelf message strips',
+    description: 'Print a message along the shelf edge, such as SALE',
     route: '/(app)/labels/runner',
   },
   {
     id: 'MIXED_SHEET',
-    title: 'Mixed size label',
-    description: 'Different sizes together on one page',
+    title: 'Mixed label sheets',
+    description: 'Print different label sizes together on one sheet',
     route: '/(app)/labels/mixed',
   },
 ];
@@ -110,7 +110,7 @@ const t = (
   ...extra,
 });
 
-/** Exact catalogue order. Titles/subtitles are reference text — do not edit casually. */
+/** Stable catalogue order with descriptive names for each design. */
 export const TEMPLATES: TemplateDefinition[] = [
   t('T01', 'WOW Red · Shelf', '203 × 75 mm · WOW badge + price + product photo', S.SHELF_GB, 'SHELF_GB'),
   t('T02', 'Special Offer · Shelf', '203 × 75 mm · Red banner + bold price + photo', S.SHELF_GB, 'SHELF_GB'),
@@ -131,16 +131,16 @@ export const TEMPLATES: TemplateDefinition[] = [
   t('T17', 'WOW · 4 × 3 in', '102 × 76 mm · WOW circle on left · name + price right', S.SHELF_4, 'SHELF_4X3'),
   t('T18', 'Was / Now · 4 × 3 in', '102 × 76 mm · Compact was → now', S.SHELF_4, 'SHELF_4X3'),
   t('T19', 'Multi-buy · 4 × 3 in', '102 × 76 mm · Yellow · "X for £Y" headline', S.SHELF_4, 'SHELF_4X3'),
-  t('T20', 'Hero Poster · A4', 'Full-page A4 · banner + massive price + product hero', S.A4, 'A4_PORTRAIT', 'portrait'),
-  t('T21', 'Triptych · A4', 'A4 · 3 products stacked · price circle + image', S.A4, 'A4_PORTRAIT', 'portrait', 3),
-  t('T22', 'Simple Trio · A4', 'A4 · 3 products side-by-side · one price under each', S.A4, 'A4_PORTRAIT', 'portrait', 3),
-  t('T23', 'Stacked Duo · A4', 'A4 portrait · 2 products stacked top/bottom', S.A4, 'A4_PORTRAIT', 'portrait', 2),
-  t('T24', 'Hero Landscape · A4', 'A4 landscape · image left, price + name right', S.A4, 'A4_LANDSCAPE'),
-  t('T25', 'Duo Landscape · A4', 'A4 landscape · 2 products side-by-side', S.A4, 'A4_LANDSCAPE', 'landscape', 2),
-  t('T26', 'Strip Landscape · A4', 'A4 landscape · 3 products in one row', S.A4, 'A4_LANDSCAPE', 'landscape', 3),
-  t('T27', 'Ribbon Hero · Landscape', 'A4 landscape · red ribbon · twin product photos · italic ONLY £X.XX', S.A4, 'A4_LANDSCAPE', 'landscape', 1, { twinPhotoSharedProduct: true }),
-  t('T28', 'Bold Title · Landscape', 'A4 landscape · red ribbon · huge red title · twin photos + price', S.A4, 'A4_LANDSCAPE', 'landscape', 1, { twinPhotoSharedProduct: true }),
-  t('T29', 'Price Hero · Landscape', 'A4 landscape · minimal · huge price above, large product photo below', S.A4, 'A4_LANDSCAPE'),
+  t('T20', 'Single-product poster', 'A4 portrait · offer banner, large price and product photo', S.A4, 'A4_PORTRAIT', 'portrait'),
+  t('T21', '3-product poster', 'A4 portrait · 3 products stacked, each with a price and photo', S.A4, 'A4_PORTRAIT', 'portrait', 3),
+  t('T22', '3-product columns', 'A4 portrait · 3 products side by side, each with a price', S.A4, 'A4_PORTRAIT', 'portrait', 3),
+  t('T23', '2-product poster', 'A4 portrait · one product above the other', S.A4, 'A4_PORTRAIT', 'portrait', 2),
+  t('T24', 'Wide product poster', 'A4 landscape · product photo on the left, name and price on the right', S.A4, 'A4_LANDSCAPE'),
+  t('T25', '2-product wide poster', 'A4 landscape · 2 products side by side', S.A4, 'A4_LANDSCAPE', 'landscape', 2),
+  t('T26', '3-product wide poster', 'A4 landscape · 3 products in one row', S.A4, 'A4_LANDSCAPE', 'landscape', 3),
+  t('T27', 'Red banner poster', 'A4 landscape · red offer banner, two photos of one product and price', S.A4, 'A4_LANDSCAPE', 'landscape', 1, { twinPhotoSharedProduct: true }),
+  t('T28', 'Bold headline poster', 'A4 landscape · large red heading, two photos of one product and price', S.A4, 'A4_LANDSCAPE', 'landscape', 1, { twinPhotoSharedProduct: true }),
+  t('T29', 'Big price poster', 'A4 landscape · large price above the product photo', S.A4, 'A4_LANDSCAPE'),
 ];
 
 // ---------- Mixed-sheet layouts M00–M07 (spec §8) ----------
@@ -163,31 +163,31 @@ const cellRun = (sizeId: LabelSizeId, count: number): MixedLayoutCell[] =>
 export const MIXED_LAYOUTS: MixedLayoutDefinition[] = [
   {
     id: 'M00',
-    title: 'Custom',
-    description: 'None of these - build your own. Add labels one at a time, any size, auto-arranged.',
+    title: 'Build your own sheet',
+    description: 'Choose a size for each label. Labels are arranged automatically.',
     cells: [],
     isCustom: true,
   },
-  { id: 'M01', title: '3 × 8 × 3 in', description: 'Three full-width shelf labels stacked', cells: cellRun('SHELF_8X3', 3) },
-  { id: 'M02', title: '3 × 6 × 3 in', description: 'Three medium shelf labels stacked, centred', cells: cellRun('SHELF_6X3', 3) },
-  { id: 'M03', title: '6 × 4 × 3 in', description: 'Two columns × three rows of compact labels', cells: cellRun('SHELF_4X3', 6) },
+  { id: 'M01', title: '3 large labels', description: '8 × 3 in each · three labels stacked vertically', cells: cellRun('SHELF_8X3', 3) },
+  { id: 'M02', title: '3 medium labels', description: '6 × 3 in each · three labels stacked vertically', cells: cellRun('SHELF_6X3', 3) },
+  { id: 'M03', title: '6 small labels', description: '4 × 3 in each · two columns of three labels', cells: cellRun('SHELF_4X3', 6) },
   {
     id: 'M04',
-    title: 'Mixed shelf (8×3 + 6×3 + 4×3)',
-    description: 'One of each shelf size, stacked',
+    title: 'Large, medium & small',
+    description: 'One 8 × 3 in, one 6 × 3 in and one 4 × 3 in label',
     cells: [{ sizeId: 'SHELF_8X3' }, { sizeId: 'SHELF_6X3' }, { sizeId: 'SHELF_4X3' }],
   },
   {
     id: 'M05',
-    title: '1 × 8×3 + 4 × 4×3',
-    description: 'Hero shelf label on top, four compact labels in 2×2 below',
+    title: '1 large + 4 small labels',
+    description: 'One 8 × 3 in label above four 4 × 3 in labels',
     cells: [{ sizeId: 'SHELF_8X3' }, ...cellRun('SHELF_4X3', 4)],
   },
-  { id: 'M06', title: '6 × 7 × 7 cm (alcohol)', description: 'Two columns × three rows of square alcohol tags', cells: cellRun('ALCOHOL_SQUARE', 6) },
+  { id: 'M06', title: '6 square labels', description: '7 × 7 cm each · two columns of three drinks labels', cells: cellRun('ALCOHOL_SQUARE', 6) },
   {
     id: 'M07',
-    title: '4 × 7 × 7 cm + 1 × 6 × 3',
-    description: 'Four square alcohol tags + one shelf label below',
+    title: '4 square + 1 medium label',
+    description: 'Four 7 × 7 cm drinks labels above one 6 × 3 in shelf label',
     cells: [...cellRun('ALCOHOL_SQUARE', 4), { sizeId: 'SHELF_6X3' }],
   },
 ];

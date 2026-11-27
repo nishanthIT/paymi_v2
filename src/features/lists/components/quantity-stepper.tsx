@@ -36,6 +36,9 @@ export function QuantityStepper({
       <Pressable
         onPress={() => step(-1)}
         disabled={value <= min}
+        accessibilityRole="button"
+        accessibilityLabel="Decrease quantity"
+        accessibilityState={{ disabled: value <= min }}
         hitSlop={8}
         style={({ pressed }) => [
           styles.button,
@@ -54,6 +57,9 @@ export function QuantityStepper({
       <Pressable
         onPress={() => step(1)}
         disabled={value >= max}
+        accessibilityRole="button"
+        accessibilityLabel="Increase quantity"
+        accessibilityState={{ disabled: value >= max }}
         hitSlop={8}
         style={({ pressed }) => [
           styles.button,

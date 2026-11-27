@@ -1,0 +1,183 @@
+{
+  "generatedAt": "2026-11-22T16:40:33.881Z",
+  "classification": "Synthetic Linux-host benchmark; not representative iOS/Android performance evidence",
+  "environment": {
+    "platform": "linux",
+    "architecture": "x64",
+    "kernel": "7.1.5+kali-amd64",
+    "node": "v24.21.0",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+    "logicalCpus": 20,
+    "totalMemoryBytes": 24908492800,
+    "sqliteVersion": "3.53.4",
+    "device": "Execution host; no mobile device attached"
+  },
+  "methodology": {
+    "remoteDelayMs": 40,
+    "statistic": "Nearest-rank P50 and P95 of sequential wall-clock measurements",
+    "backgroundWork": "Engine jobs scheduled into a test queue and completely drained between timed samples",
+    "storage": "Real file-backed SQLite through the same asynchronous adapter contract as integration tests",
+    "exclusions": [
+      "Camera recognition",
+      "Native bridge",
+      "UI rendering",
+      "Images",
+      "Real network/backend latency",
+      "Device process cold start"
+    ],
+    "baseline": "Equivalent former ten-minute React Query fetchQuery path; existing fresh memory and hydrated hits are included honestly"
+  },
+  "measurements": [
+    {
+      "name": "before: uncached remote lookup",
+      "samples": 30,
+      "p50Ms": 40.2969,
+      "p95Ms": 40.3999,
+      "remoteCalls": 30,
+      "notes": "Old fetchQuery path, unique codes, deterministic 40 ms simulated remote."
+    },
+    {
+      "name": "before: fresh React Query memory hit",
+      "samples": 1000,
+      "p50Ms": 0.0043,
+      "p95Ms": 0.0057,
+      "remoteCalls": 0,
+      "notes": "Existing implementation was already fast while its ten-minute query entry remained fresh."
+    },
+    {
+      "name": "before: stale React Query entry",
+      "samples": 30,
+      "p50Ms": 40.2364,
+      "p95Ms": 40.3367,
+      "remoteCalls": 30,
+      "notes": "Expired ten-minute entry; fetchQuery awaits the simulated remote result."
+    },
+    {
+      "name": "before: restart with fresh persisted query",
+      "samples": 100,
+      "p50Ms": 0.0013,
+      "p95Ms": 0.0024,
+      "remoteCalls": 0,
+      "notes": "Measured lookup after JSON hydration; AsyncStorage bridge and whole-query-cache load are excluded."
+    },
+    {
+      "name": "before: restart with stale persisted query",
+      "samples": 30,
+      "p50Ms": 40.3001,
+      "p95Ms": 40.4272,
+      "remoteCalls": 30,
+      "notes": "Measured lookup after JSON hydration; AsyncStorage bridge and whole-query-cache load are excluded."
+    },
+    {
+      "name": "after: uncached local miss then remote",
+      "samples": 30,
+      "p50Ms": 40.5142,
+      "p95Ms": 40.9555,
+      "remoteCalls": 30,
+      "notes": "Includes indexed miss and deterministic 40 ms simulated remote; persistence runs after the timed result."
+    },
+    {
+      "name": "after: memory identity hit",
+      "samples": 1000,
+      "p50Ms": 0.0025,
+      "p95Ms": 0.01,
+      "remoteCalls": 0,
+      "notes": "No foreground network; deferred usage writes drained between timed samples."
+    },
+    {
+      "name": "after: indexed SQLite identity hit",
+      "samples": 500,
+      "p50Ms": 0.0205,
+      "p95Ms": 0.032,
+      "remoteCalls": 0,
+      "notes": "Real SQLite file with 2,000 seeded identities, warm connection and host OS file cache; native bridge excluded."
+    },
+    {
+      "name": "after: restarted SQLite connection and first identity lookup",
+      "samples": 100,
+      "p50Ms": 0.1845,
+      "p95Ms": 0.2299,
+      "remoteCalls": 0,
+      "notes": "Includes connection opening and schema initialization; host process and OS file cache remain warm, not a device cold launch."
+    },
+    {
+      "name": "after: offline indexed identity hit",
+      "samples": 100,
+      "p50Ms": 0.0196,
+      "p95Ms": 0.0332,
+      "remoteCalls": 0,
+      "notes": "Connectivity injected as offline; no remote calls and no price fields returned."
+    },
+    {
+      "name": "after: stale identity returned before background refresh",
+      "samples": 30,
+      "p50Ms": 0.1626,
+      "p95Ms": 0.3125,
+      "remoteCalls": 30,
+      "notes": "Thirty background simulated remote calls complete outside foreground timings; cached prices are omitted."
+    },
+    {
+      "name": "after: 25 concurrent requests for one uncached barcode",
+      "samples": 20,
+      "p50Ms": 41.3449,
+      "p95Ms": 41.787,
+      "remoteCalls": 20,
+      "notes": "Time until all 25 callers receive a result; exactly one simulated remote call per sample expected."
+    }
+  ],
+  "engineStages": {
+    "local:miss": {
+      "samples": 530,
+      "p50Ms": 0.8796,
+      "p95Ms": 1.0975
+    },
+    "remote:hit": {
+      "samples": 50,
+      "p50Ms": 40.2858,
+      "p95Ms": 40.5357
+    },
+    "local:hit": {
+      "samples": 731,
+      "p50Ms": 0.0183,
+      "p95Ms": 0.1608
+    },
+    "memory:hit": {
+      "samples": 1001,
+      "p50Ms": 0.0004,
+      "p95Ms": 0.0015
+    },
+    "refresh:hit": {
+      "samples": 30,
+      "p50Ms": 40.3917,
+      "p95Ms": 40.5527
+    }
+  },
+  "storage": {
+    "syntheticSeedRecords": 2000,
+    "recordBytes": {
+      "min": 616,
+      "p50": 616,
+      "p95": 616,
+      "max": 616
+    },
+    "finalCacheRecords": 2080,
+    "logicalBytes": 1281680,
+    "databaseBytesAfterCheckpoint": 1081344,
+    "configuredBudget": {
+      "memoryEntries": 128,
+      "maxRecordBytes": 16384,
+      "identityFreshMs": 86400000,
+      "refreshRetryMs": 60000,
+      "targetBytes": 26214400,
+      "softBytes": 41943040,
+      "hardBytes": 52428800,
+      "maxRecords": 20000
+    },
+    "projectedRecordsAtTargetForThisSample": 42555,
+    "effectiveMaximumRecords": 20000,
+    "queryPlan": [
+      "SEARCH product_cache USING INDEX sqlite_autoindex_product_cache_1 (scope=? AND barcode=?)"
+    ]
+  },
+  "conclusion": "This host simulation verifies that cached identity lookup avoids the simulated network wait, preserves fast fresh-cache behavior, persists across SQLite reopen, and deduplicates remote requests. It does not establish mobile latency targets or camera improvements."
+}

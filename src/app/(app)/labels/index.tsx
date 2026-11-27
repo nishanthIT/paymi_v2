@@ -41,7 +41,7 @@ export default function LabelsLandingScreen() {
 
   return (
     <LabelsScreen
-      title="Labels"
+      title="Price Labels"
       right={<HeaderEllipsis onPress={() => setMenuOpen(true)} />}
       headerBottom={<LabelsTabs active={tab} onChange={setTab} />}
     >

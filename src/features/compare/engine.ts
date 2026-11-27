@@ -4,6 +4,7 @@ import type {
   CompareShop,
   PurchaseOption,
 } from './types';
+import { positivePrice } from '../../utils/price';
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 
@@ -64,15 +65,19 @@ function optionsForShop(
   bundles: CompareBundle[],
   productId: string,
 ): PurchaseOption[] {
-  const baseUnits = shop.unitsPerPack ?? 1;
-  const baseline = shop.effectivePrice / baseUnits;
+  const baseUnits = positivePrice(shop.unitsPerPack ?? 1);
+  const effective = positivePrice(shop.effectivePrice) ?? positivePrice(shop.price);
+  const original = positivePrice(shop.price);
+  const hasOffer = shop.hasActiveOffer && positivePrice(shop.offerPrice) !== null && effective !== null;
+  const baseline = effective !== null && baseUnits !== null ? effective / baseUnits : null;
   const results: PurchaseOption[] = [];
 
+  if (effective !== null && baseUnits !== null) {
   const packLabel = baseUnits > 1 ? `Case of ${baseUnits}` : 'Single';
-  const singleLabel = shop.hasActiveOffer ? `${packLabel} (offer price)` : packLabel;
-  const singleDetail = shop.hasActiveOffer
-    ? `Was ${money(shop.price)} · now ${money(shop.effectivePrice)}`
-    : `${money(shop.effectivePrice)} ${baseUnits > 1 ? `per case · ${shop.pricedUnitSize ?? ''} each` : 'each'}`;
+  const singleLabel = hasOffer ? `${packLabel} (offer price)` : packLabel;
+  const singleDetail = hasOffer && original !== null && original > effective
+    ? `Was ${money(original)} · now ${money(effective)}`
+    : `${money(effective)} ${baseUnits > 1 ? `per case · ${shop.pricedUnitSize ?? ''} each` : 'each'}`;
   results.push({
     key: `single:${shop.productAtShopId}`,
     kind: 'single',
@@ -83,19 +88,22 @@ function optionsForShop(
     label: singleLabel,
     detail: singleDetail,
     unitsIncluded: baseUnits,
-    packagePrice: round(shop.effectivePrice),
-    effectiveUnitPrice: shop.effectivePrice / baseUnits,
+    packagePrice: effective,
+    effectiveUnitPrice: effective / baseUnits,
     baselineSingleAtShop: baseline,
     savingsPerUnit: 0,
-    hasActiveOffer: shop.hasActiveOffer,
+    hasActiveOffer: hasOffer,
     offerExpiryDate: shop.offerExpiryDate,
     isBestValue: false,
   });
+  }
 
   for (const tier of shop.priceTiers) {
-    if (!tier.quantity || tier.quantity < 2 || tier.price == null) continue;
-    const units = tier.packagingId ? tier.quantity : tier.quantity * baseUnits;
-    const unit = tier.price / units;
+    const price = positivePrice(tier.price);
+    if (!Number.isFinite(tier.quantity) || tier.quantity < 2 || price === null || (!tier.packagingId && baseUnits === null)) continue;
+    const units = tier.packagingId ? tier.quantity : tier.quantity * baseUnits!;
+    const unit = price / units;
+    if (!positivePrice(unit)) continue;
     results.push({
       key: `tier:${shop.productAtShopId}:${tier.quantity}`,
       kind: 'tier',
@@ -106,10 +114,10 @@ function optionsForShop(
       label: tier.packagingId ? `Case of ${units} for ${money(tier.price)}` : `${tier.quantity} for ${money(tier.price)}`,
       detail: `${money(unit)} per item · pack of ${units}`,
       unitsIncluded: units,
-      packagePrice: round(tier.price),
+      packagePrice: price,
       effectiveUnitPrice: unit,
       baselineSingleAtShop: baseline,
-      savingsPerUnit: round(baseline - unit),
+      savingsPerUnit: baseline === null ? 0 : round(baseline - unit),
       hasActiveOffer: false,
       offerExpiryDate: null,
       isBestValue: false,
@@ -117,6 +125,11 @@ function optionsForShop(
   }
 
   for (const bundle of bundles) {
+    if (effective === null || baseUnits === null) continue;
+    // A mixed-product basket is not purchasable as a standalone option for
+    // this product. Preserve it in the API; evaluate its full basket elsewhere.
+    if (bundle.buyItems.some(item => item.productId !== productId)
+        || bundle.getItems.some(item => item.productId !== productId)) continue;
     const buyQty = bundle.buyItems
       .filter((item) => item.productId === productId)
       .reduce((sum, item) => sum + (item.quantity ?? 0), 0);
@@ -130,8 +143,9 @@ function optionsForShop(
     const totalUnits = buyQty + freeQty;
     if (totalUnits <= buyQty) continue;
 
-    const packagePrice = round(buyQty * shop.effectivePrice);
+    const packagePrice = buyQty * effective;
     const unit = packagePrice / (totalUnits * baseUnits);
+    if (!positivePrice(unit) || !positivePrice(packagePrice)) continue;
 
     results.push({
       key: `bundle:${bundle.id}:${shop.productAtShopId}`,
@@ -146,8 +160,8 @@ function optionsForShop(
       packagePrice,
       effectiveUnitPrice: unit,
       baselineSingleAtShop: baseline,
-      savingsPerUnit: round(baseline - unit),
-      hasActiveOffer: shop.hasActiveOffer,
+      savingsPerUnit: baseline === null ? 0 : round(baseline - unit),
+      hasActiveOffer: hasOffer,
       offerExpiryDate: shop.offerExpiryDate,
       isBestValue: false,
     });

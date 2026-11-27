@@ -19,6 +19,7 @@ import { BorderRadius, Colors, Spacing, Shadows, Typography } from '@/constants/
 import { useProductSearch } from '@/features/lists/hooks/use-product-search';
 import type { Product } from '@/features/lists/types';
 import { formatSizeLabel } from '@/utils/pack-size';
+import { formatProductPrice, positivePrice } from '@/utils/price';
 
 /**
  * Compare Products entry screen. Two paths lead to the same comparison screen:
@@ -142,10 +143,8 @@ const SearchRow = React.memo(function SearchRow({
   product: Product;
   onPress: () => void;
 }) {
-  const price =
-    product.lowestPrice != null && Number.isFinite(Number(product.lowestPrice))
-      ? `from £${Number(product.lowestPrice).toFixed(2)}`
-      : null;
+  const amount = positivePrice(product.lowestPrice);
+  const price = amount !== null ? `from ${formatProductPrice(amount)}` : 'No price';
 
   return (
     <Pressable

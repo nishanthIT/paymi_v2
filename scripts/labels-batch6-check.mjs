@@ -22,18 +22,18 @@ function check(name, fn) {
   }
 }
 
-// Transcribed from spec §7 and R05–R08: id, title, subtitle, orientation, product slots.
+// Current catalogue copy and original geometry: id, title, subtitle, orientation, product slots.
 const REFERENCE = [
-  ['T20', 'Hero Poster · A4', 'Full-page A4 · banner + massive price + product hero', 'portrait', 1],
-  ['T21', 'Triptych · A4', 'A4 · 3 products stacked · price circle + image', 'portrait', 3],
-  ['T22', 'Simple Trio · A4', 'A4 · 3 products side-by-side · one price under each', 'portrait', 3],
-  ['T23', 'Stacked Duo · A4', 'A4 portrait · 2 products stacked top/bottom', 'portrait', 2],
-  ['T24', 'Hero Landscape · A4', 'A4 landscape · image left, price + name right', 'landscape', 1],
-  ['T25', 'Duo Landscape · A4', 'A4 landscape · 2 products side-by-side', 'landscape', 2],
-  ['T26', 'Strip Landscape · A4', 'A4 landscape · 3 products in one row', 'landscape', 3],
-  ['T27', 'Ribbon Hero · Landscape', 'A4 landscape · red ribbon · twin product photos · italic ONLY £X.XX', 'landscape', 1],
-  ['T28', 'Bold Title · Landscape', 'A4 landscape · red ribbon · huge red title · twin photos + price', 'landscape', 1],
-  ['T29', 'Price Hero · Landscape', 'A4 landscape · minimal · huge price above, large product photo below', 'landscape', 1],
+  ['T20', 'Single-product poster', 'A4 portrait · offer banner, large price and product photo', 'portrait', 1],
+  ['T21', '3-product poster', 'A4 portrait · 3 products stacked, each with a price and photo', 'portrait', 3],
+  ['T22', '3-product columns', 'A4 portrait · 3 products side by side, each with a price', 'portrait', 3],
+  ['T23', '2-product poster', 'A4 portrait · one product above the other', 'portrait', 2],
+  ['T24', 'Wide product poster', 'A4 landscape · product photo on the left, name and price on the right', 'landscape', 1],
+  ['T25', '2-product wide poster', 'A4 landscape · 2 products side by side', 'landscape', 2],
+  ['T26', '3-product wide poster', 'A4 landscape · 3 products in one row', 'landscape', 3],
+  ['T27', 'Red banner poster', 'A4 landscape · red offer banner, two photos of one product and price', 'landscape', 1],
+  ['T28', 'Bold headline poster', 'A4 landscape · large red heading, two photos of one product and price', 'landscape', 1],
+  ['T29', 'Big price poster', 'A4 landscape · large price above the product photo', 'landscape', 1],
 ];
 const IDS = REFERENCE.map((r) => r[0]);
 const MULTI = REFERENCE.filter((r) => r[4] > 1).map((r) => r[0]);
@@ -61,7 +61,7 @@ check('Catalogue has all 29 templates T01–T29 in order, each with a renderer, 
   }
 });
 
-check('A4 templates in exact reference order with exact title/subtitle/section/orientation/slots', () => {
+check('A4 templates in stable order with current title/subtitle/section/orientation/slots', () => {
   const actual = TEMPLATES.slice(19).map((t) => [t.id, t.title, t.subtitle, t.orientation, t.productSlots]);
   assert.deepEqual(actual, REFERENCE);
   assert.ok(TEMPLATES.slice(19).every((t) => t.section === 'A4'));

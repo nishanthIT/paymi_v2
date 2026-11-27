@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   listContent: {
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.md,
     paddingBottom: 90,
     flexGrow: 1,
   },

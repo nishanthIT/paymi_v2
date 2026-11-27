@@ -23,7 +23,7 @@ interface SearchResultCardProps {
   onQuantityChange?: (quantity: number) => void;
 }
 
-/** Search result card with image, availability, price and a quick-add button. */
+/** Identity and quick add; shop assignment and pricing resolve after adding. */
 export const SearchResultCard = React.memo(function SearchResultCard({
   product,
   onPress,
@@ -51,16 +51,6 @@ export const SearchResultCard = React.memo(function SearchResultCard({
             {product.barcode}
           </Text>
         )}
-        <View style={styles.metaRow}>
-          {product.lowestPrice != null && (
-            <Text style={styles.price}>from £{Number(product.lowestPrice).toFixed(2)}</Text>
-          )}
-          {product.availableInShops != null && (
-            <Text style={styles.shops}>
-              {product.availableInShops} {product.availableInShops === 1 ? 'shop' : 'shops'}
-            </Text>
-          )}
-        </View>
       </View>
 
       {inList && quantityInList != null && quantityInList > 0 && onQuantityChange ? (
@@ -137,20 +127,6 @@ const styles = StyleSheet.create({
   barcode: {
     ...Typography.caption,
     color: Colors.light.textLight,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  price: {
-    ...Typography.caption,
-    fontWeight: '800',
-    color: Colors.light.primary,
-  },
-  shops: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
   },
   addButton: {
     width: 40,

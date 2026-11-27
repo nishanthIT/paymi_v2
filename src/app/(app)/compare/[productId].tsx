@@ -20,6 +20,7 @@ import type { PurchaseOption } from '@/features/compare/types';
 import { ListPickerSheet } from '@/features/home/components/list-picker-sheet';
 import { useAddProduct } from '@/features/lists/hooks/use-list-details';
 import type { Product, ShoppingList } from '@/features/lists/types';
+import { positivePrice } from '@/utils/price';
 
 /**
  * Ranked comparison of every shop that stocks a product. The comparison
@@ -49,7 +50,9 @@ export default function CompareProductResultsScreen() {
     // shoppers get by picking the best-value option instead of the worst one.
     let maxSingle = 0;
     for (const shop of compare.data?.shops ?? []) {
-      const unitPrice = shop.effectivePrice / (shop.unitsPerPack ?? 1);
+      const price = positivePrice(shop.effectivePrice);
+      if (price === null) continue;
+      const unitPrice = price / (shop.unitsPerPack ?? 1);
       if (unitPrice > maxSingle) maxSingle = unitPrice;
     }
     const diff = maxSingle - bestOption.effectiveUnitPrice;
@@ -107,6 +110,9 @@ export default function CompareProductResultsScreen() {
           ) : product?.retailSize ? (
             <Text style={styles.subtitle}>{product.retailSize}</Text>
           ) : null}
+          {!!compare.data?.cachedAt && <Text style={styles.subtitle}>
+            Saved prices · synced {new Date(compare.data.cachedAt).toLocaleString()}
+          </Text>}
         </View>
       </View>
 
@@ -131,7 +137,11 @@ export default function CompareProductResultsScreen() {
       ) : options.length === 0 ? (
         <View style={styles.center}>
           <Ionicons name="storefront-outline" size={36} color={Colors.light.textLight} />
-          <Text style={styles.centerText}>No shops currently stock this product.</Text>
+          <Text style={styles.centerText}>No price</Text>
+          <Text style={styles.centerText}>You can still add this product. Shop prices will be checked when you sync.</Text>
+          <Pressable accessibilityRole="button" onPress={() => setPickerOpen(true)} style={styles.footerCta}>
+            <Text style={styles.footerCtaText}>Add product to a list</Text>
+          </Pressable>
         </View>
       ) : (
         <FlatList
@@ -154,6 +164,9 @@ export default function CompareProductResultsScreen() {
                 <Text style={styles.summarySavings}>
                   Save up to £{bestSavings.toFixed(2)} per item with the best value
                 </Text>
+              )}
+              {compare.data?.shops.some(shop => positivePrice(shop.effectivePrice) === null) && (
+                <Text style={styles.summaryText}>Shops with unavailable prices are excluded from ranking.</Text>
               )}
             </Animated.View>
           }

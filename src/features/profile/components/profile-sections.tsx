@@ -34,7 +34,7 @@ export const PROFILE_TOOL_SECTIONS: {
 }[] = [
   { id: 'daily', title: 'Daily operations', description: 'The essentials for a well-run shop.' },
   { id: 'records', title: 'Records & compliance', description: 'Safety and standards, all in one place.' },
-  { id: 'business', title: 'Business tools', description: 'Labels, payments and everyday calculations.' },
+  { id: 'business', title: 'Business tools', description: 'Price labels, payments and everyday calculations.' },
 ];
 
 /** Presentation-only feedback; the caller owns every action and its state. */

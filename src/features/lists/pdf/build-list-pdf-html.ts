@@ -1,3 +1,5 @@
+import { positivePrice } from '../../../utils/price';
+import { awaitingShop, listPriceLabel, collectionShopName } from '../pricing-state';
 /**
  * Builds the A4 picking-sheet HTML for a shopping list.
  *
@@ -22,10 +24,7 @@ function esc(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function money(value: number | null | undefined): string | null {
-  if (value == null || Number.isNaN(Number(value)) || Number(value) <= 0) return null;
-  return `£${Number(value).toFixed(2)}`;
-}
+
 
 function sizeBadge(p: ListProduct): string | null {
   // Consistent "N × size" format used across the whole app.
@@ -37,8 +36,8 @@ function sizeBadge(p: ListProduct): string | null {
 }
 
 function effectivePrice(p: ListProduct): number | null {
-  const price = p.hasActiveOffer && p.offerPrice != null ? p.offerPrice : p.lowestPrice;
-  return price > 0 ? price : null;
+  if (p.isFreeItem) return 0;
+  return (p.hasActiveOffer ? positivePrice(p.offerPrice) : null) ?? positivePrice(p.lowestPrice);
 }
 
 interface ShopGroup {
@@ -47,12 +46,13 @@ interface ShopGroup {
   aisles: { aisle: string; categories: { category: string; products: ListProduct[] }[] }[];
   productCount: number;
   estimatedCost: number;
+  missingPrices: number;
 }
 
 function groupProducts(products: ListProduct[]): ShopGroup[] {
   const shopMap = new Map<string, ListProduct[]>();
   for (const p of products) {
-    const key = p.shopId || 'unknown';
+    const key = awaitingShop(p) ? 'pending-assignment' : p.shopId || 'unknown';
     const arr = shopMap.get(key) ?? [];
     arr.push(p);
     shopMap.set(key, arr);
@@ -85,9 +85,10 @@ function groupProducts(products: ListProduct[]): ShopGroup[] {
 
     groups.push({
       shopId,
-      shopName: shopProducts[0]?.shopName || 'Unknown shop',
+      shopName: shopId === 'pending-assignment' ? 'Added items' : collectionShopName(shopProducts[0]),
       aisles,
       productCount: shopProducts.length,
+      missingPrices: shopProducts.filter(p => effectivePrice(p) === null).length,
       estimatedCost: shopProducts.reduce(
         (sum, p) => sum + (effectivePrice(p) ?? 0) * (p.quantity || 1),
         0,
@@ -101,7 +102,7 @@ function groupProducts(products: ListProduct[]): ShopGroup[] {
 
 function productBlock(p: ListProduct, withBarcodes: boolean, aisle: string): string {
   const size = sizeBadge(p);
-  const price = money(effectivePrice(p));
+  const price = listPriceLabel(p);
   const productBc = withBarcodes && p.barcode ? barcodeSvg(p.barcode) : null;
   const caseBc = withBarcodes && p.caseBarcode ? barcodeSvg(p.caseBarcode) : null;
 
@@ -114,7 +115,7 @@ function productBlock(p: ListProduct, withBarcodes: boolean, aisle: string): str
       <div class="p-top">
         <span class="p-name">${esc(p.productName)}${size ? ` <span class="size">${esc(size)}</span>` : ''}</span>
         <span class="qty">×${p.quantity || 1}</span>
-        <span class="price-now${p.hasActiveOffer && price ? ' offer' : ''}">${price ?? '—'}</span>
+        <span class="price-now${p.hasActiveOffer && price ? ' offer' : ''}">${price ?? ''}</span>
       </div>
       <div class="p-meta">
         ${aisle !== 'No aisle' ? `<span class="aisle-tag">A${esc(aisle)}</span>` : ''}
@@ -142,7 +143,7 @@ function shopPage(
   options: PdfExportOptions,
 ): string {
   const withBarcodes = options.barcodeShopId != null && options.barcodeShopId === group.shopId;
-  const cost = group.estimatedCost > 0 ? `£${group.estimatedCost.toFixed(2)}` : '—';
+  const cost = group.shopId === 'pending-assignment' ? '—' : group.missingPrices === group.productCount ? 'No price' : `£${group.estimatedCost.toFixed(2)}${group.missingPrices ? ' (priced items only)' : ''}`;
   const shopName = esc(group.shopName);
 
   // Flat sequence of blocks so the column flow never splits a header from

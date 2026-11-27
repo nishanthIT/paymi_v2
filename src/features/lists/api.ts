@@ -1,9 +1,14 @@
 import api from '@/services/api';
+import { requestProduct } from '@/features/products/product-request';
+import { boundedLocal } from '@/features/products/local-deadline';
+import { isProductNetworkAvailable, lookupCachedProduct, searchCachedProducts } from '@/features/products/product-cache';
+import { queueListOperation, readLocalList, readLocalLists, getActiveListReplica } from './local/runtime';
+import { localCatalogProduct, catalogContext, cacheCatalogProduct } from '@/features/products/catalog-runtime';
+import type { LookupOptions } from '@/features/products/lookup-engine';
 
 import type {
   AddProductResult,
   BundleCheckResult,
-  ListDetails,
   ListProduct,
   PackOptionsResult,
   PriceTiersResult,
@@ -12,235 +17,67 @@ import type {
 } from './types';
 
 /**
- * Thin wrappers over the existing backend endpoints.
- * The backend is the source of truth — request/response shapes here
- * mirror authRoutes.js + listRoutes.js exactly.
+ * Local-first list and catalog access. Existing backend shapes are preserved;
+ * only absent data falls back to a server request and is saved on this device.
  */
 
 function apiError(error: any, fallback: string): Error {
   if (error?.silent) return error; // 401 auto-logout in flight
-  return new Error(error?.response?.data?.error || fallback);
+  return new Error(error?.response?.data?.error || error?.message || fallback);
 }
 
-export async function fetchLists(): Promise<ShoppingList[]> {
-  try {
-    const response = await api.get('/lists');
-    return response.data.lists || [];
-  } catch (error: any) {
-    throw apiError(error, 'Failed to load your lists');
-  }
-}
-
-export async function fetchListDetails(listId: string): Promise<ListDetails> {
-  try {
-    const response = await api.get(`/lists/${listId}`);
-    return response.data;
-  } catch (error: any) {
-    throw apiError(error, 'Failed to load list');
-  }
-}
-
-export async function createList(input: {
-  name: string;
-  description?: string;
-}): Promise<ShoppingList> {
-  try {
-    const response = await api.post('/lists', input);
-    return response.data;
-  } catch (error: any) {
-    throw apiError(error, 'Failed to create list');
-  }
-}
-
-export async function deleteList(listId: string): Promise<void> {
-  try {
-    await api.delete(`/lists/${listId}`);
-  } catch (error: any) {
-    throw apiError(error, 'Failed to delete list');
-  }
-}
-
-/** Renames a list. Syncs to every tracker/owner via the shop socket room. */
-export async function renameList(input: { listId: string; name: string }): Promise<void> {
-  try {
-    await api.put(`/lists/${input.listId}/rename`, { name: input.name });
-  } catch (error: any) {
-    throw apiError(error, 'Failed to rename list');
-  }
-}
-
-/**
- * Shop owner (CUSTOMER) tracks an employee's list so it appears under their own
- * Shopping Lists — the SAME shared list, never a duplicate. Backend keeps both
- * users in sync via the shop socket room.
- */
-export async function trackList(listId: string): Promise<void> {
-  try {
-    await api.post(`/shop/copy-list/${listId}`);
-  } catch (error: any) {
-    throw apiError(error, 'Failed to add this list');
-  }
-}
-
-/** Stops tracking a shared list (removes it from my lists without deleting it). */
-export async function untrackList(listId: string): Promise<void> {
-  try {
-    await api.delete(`/lists/${listId}/untrack`);
-  } catch (error: any) {
-    throw apiError(error, 'Failed to remove this list');
-  }
-}
-
-/**
- * Adds a product (by logical productId) to a list. The backend picks the
- * cheapest in-stock shop and atomically adds the requested quantity. A single
- * write avoids partial additions and does not require the separate edit permission.
- */
-export async function addProductToList(input: {
-  listId: string;
-  productId: string;
-  quantity?: number;
-  isUrgent?: boolean;
-  inHandStock?: number;
-}): Promise<AddProductResult> {
-  const { listId, productId, quantity = 1, isUrgent, inHandStock } = input;
-  try {
-    const response = await api.post('/lists/addProduct', {
-      listId,
-      productId,
-      quantity,
-      ...(isUrgent ? { isUrgent: true } : {}),
-      ...(inHandStock != null ? { inHandStock } : {}),
-    });
-    const result: AddProductResult = response.data;
-
-    return result;
-  } catch (error: any) {
-    throw apiError(error, 'Failed to add product');
-  }
-}
-
-export async function removeProductFromList(input: {
-  listId: string;
-  productId: string;
-  listProductId?: string;
-}): Promise<void> {
-  try {
-    await api.delete('/lists/removeProduct', { data: input });
-  } catch (error: any) {
-    throw apiError(error, 'Failed to remove product');
-  }
-}
-
-export async function updateProductQuantity(input: {
-  listId: string;
-  listProductId: string;
-  quantity: number;
-}): Promise<void> {
-  try {
-    await api.put('/lists/updateQuantity', {
-      listId: input.listId,
-      listProductId: input.listProductId,
-      quantity: input.quantity,
-    });
-  } catch (error: any) {
-    throw apiError(error, 'Failed to update quantity');
-  }
-}
-
-export async function togglePurchased(input: {
-  listId: string;
-  listProductId: string;
-}): Promise<void> {
-  try {
-    await api.put('/lists/togglePurchased', input);
-  } catch (error: any) {
-    throw apiError(error, 'Failed to update item');
-  }
-}
-
-export async function toggleUrgent(input: {
-  listId: string;
-  listProductId: string;
-}): Promise<void> {
-  try {
-    await api.put('/lists/toggleUrgent', input);
-  } catch (error: any) {
-    throw apiError(error, 'Failed to update item');
-  }
-}
-
-/** Moves a list item to the same product at a different shop. */
-export async function changeProductShop(input: {
-  listId: string;
-  listProductId: string;
-  productAtShopId: string;
-}): Promise<{ message: string }> {
-  try {
-    const response = await api.put('/lists/changeShop', input);
-    return response.data;
-  } catch (error: any) {
-    throw apiError(error, 'Failed to move product to another shop');
-  }
-}
-
-export interface MoveToListResult {
-  message: string;
-  targetListId: string;
-  targetListName: string;
-  merged: boolean;
-  /** Only for mark-out-of-stock: true when the Out of Stock list was just created. */
-  created?: boolean;
-}
-
-/** Moves a list item (same shop, quantity, urgency) into another of my lists. */
-export async function moveProductToList(input: {
-  listId: string;
-  listProductId: string;
-  targetListId: string;
-}): Promise<MoveToListResult> {
-  try {
-    const response = await api.put('/lists/moveToList', input);
-    return response.data;
-  } catch (error: any) {
-    throw apiError(error, 'Failed to move product to another list');
-  }
-}
-
-/** Moves a list item into the shared Out of Stock collection, grouped by supplier. */
-export async function markProductOutOfStock(input: {
-  listId: string;
-  listProductId: string;
-}): Promise<MoveToListResult> {
-  try {
-    const response = await api.put('/lists/markOutOfStock', input);
-    return response.data;
-  } catch (error: any) {
-    throw apiError(error, 'Failed to mark product as out of stock');
-  }
-}
+/** Local durable reads and writes; the sync worker owns all server mutation requests. */
+export const fetchLists = readLocalLists;
+export const fetchListDetails = readLocalList;
+export const createList = (input: { name: string; description?: string }): Promise<ShoppingList> => queueListOperation('create', input);
+export const deleteList = (listId: string): Promise<void> => queueListOperation('delete', { listId });
+export const renameList = (input: { listId: string; name: string }): Promise<void> => queueListOperation('rename', input);
+export const trackList = (listId: string): Promise<void> => queueListOperation('track', { listId });
+export const untrackList = (listId: string): Promise<void> => queueListOperation('untrack', { listId });
+export const addProductToList = (input: { listId: string; productId: string; product?: Product; quantity?: number; isUrgent?: boolean; inHandStock?: number }): Promise<AddProductResult> => queueListOperation('add-product', input);
+export const removeProductFromList = (input: { listId: string; productId: string; listProductId?: string }): Promise<void> => queueListOperation('remove-product', input);
+export const updateProductQuantity = (input: { listId: string; listProductId: string; quantity: number }): Promise<void> => queueListOperation('update-quantity', input);
+export const togglePurchased = (input: { listId: string; listProductId: string }): Promise<void> => queueListOperation('toggle-purchased', input);
+export const toggleUrgent = (input: { listId: string; listProductId: string }): Promise<void> => queueListOperation('toggle-urgent', input);
+export const changeProductShop = (input: { listId: string; listProductId: string; productAtShopId: string }): Promise<{ message: string }> => queueListOperation('change-shop', input);
+export interface MoveToListResult { message: string; targetListId: string; targetListName: string; merged: boolean; created?: boolean }
+export const moveProductToList = (input: { listId: string; listProductId: string; targetListId: string }): Promise<MoveToListResult> => queueListOperation('move-to-list', input);
+export const markProductOutOfStock = (input: { listId: string; listProductId: string }): Promise<MoveToListResult> => queueListOperation('mark-out-of-stock', input);
 
 export async function searchProducts(query: string): Promise<Product[]> {
   const term = query.trim();
   if (term.length < 2) return [];
   try {
-    const response = await api.get('/products/search', {
-      params: { q: term, limit: 20 },
+    return await searchCachedProducts(term, async () => {
+      const response = await requestProduct<{ data: Product[] }>('/products/search', { q: term, limit: 20, projection: 'identity' });
+      return response.data || [];
     });
-    return response.data.data || [];
   } catch (error: any) {
     throw apiError(error, 'Search failed');
   }
 }
 
 /** Returns null when the barcode is unknown (backend 404). */
-export async function fetchProductByBarcode(barcode: string): Promise<Product | null> {
+export async function fetchProductByBarcode(barcode: string, options?: LookupOptions): Promise<Product | null> {
   try {
-    const response = await api.get(`/products/barcode/${encodeURIComponent(barcode)}`);
-    return response.data.data || response.data || null;
+    return await lookupCachedProduct(barcode, options);
   } catch (error: any) {
-    if (error?.response?.status === 404) return null;
     throw apiError(error, 'Barcode lookup failed');
+  }
+}
+
+/** RRP belongs to labels/waste only, not the identity lookup needed to open a list prompt. */
+export async function fetchProductPricing(product: Product): Promise<Product> {
+  if (!isProductNetworkAvailable()) return product;
+  const context = catalogContext();
+  try {
+    const response = await requestProduct<{ data: Product }>(`/products/${encodeURIComponent(product.id)}`);
+    const current = catalogContext();
+    if (!context || current?.scope !== context.scope || current.generation !== context.generation) throw new Error('Account or shop changed');
+    return { ...product, rrp: response.data?.rrp ?? null };
+  } catch (error: any) {
+    if (error?.message === 'Account or shop changed' || error?.silent) throw error;
+    return product;
   }
 }
 
@@ -278,6 +115,8 @@ export async function submitNewProduct(input: {
   category?: string;
   inHandStock?: number;
 }): Promise<Product> {
+  const context = catalogContext();
+  const startedAt = Date.now();
   try {
     const response = await api.post('/products/quick-add', {
       barcode: input.barcode,
@@ -287,7 +126,9 @@ export async function submitNewProduct(input: {
       ...(input.category?.trim() ? { category: input.category.trim() } : {}),
       ...(input.inHandStock != null ? { inHandStock: input.inHandStock } : {}),
     });
-    return response.data?.data;
+    const product = response.data?.data;
+    if (product?.id) await cacheCatalogProduct(product, startedAt, context).catch(() => null);
+    return product;
   } catch (error: any) {
     if (error?.response?.status === 409) {
       throw new Error('This product already exists — try searching for it instead.');
@@ -313,38 +154,30 @@ export async function checkBundleBeforeAdd(input: {
   productId: string;
   listId?: string;
 }): Promise<BundleCheckResult | null> {
+  const replica = await getActiveListReplica().catch(() => null);
+  if (!replica) return null;
   try {
-    const response = await api.post('/lists/check-bundle-before-add', input, {
-      timeout: 15000,
-    });
-    console.log(
-      '[bundle-check] status ok, hasOffers =',
-      response.data?.hasOffers,
-      'offers =',
-      response.data?.offers?.length ?? 0,
-    );
-    return response.data ?? null;
-  } catch (error: any) {
-    console.warn(
-      '[bundle-check] FAILED — falling back to single add:',
-      error?.response?.status ?? error?.code ?? error?.message ?? error,
-    );
-    return null;
-  }
+    const entry = await localCatalogProduct(input.productId);
+    if (entry && !entry.product) return null;
+  } catch { /* Identity lookup failure does not turn cached prices into authoritative pricing. */ }
+  if (!isProductNetworkAvailable() || await getActiveListReplica().catch(() => null) !== replica) return null;
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 1500);
+  try {
+    const response = await boundedLocal(api.post('/lists/check-bundle-before-add', input, { signal: controller.signal }), 1500, null);
+    if (await getActiveListReplica() !== replica) return null;
+    // This response depends on the current list and is intentionally not persisted as product metadata.
+    return response?.data ?? null;
+  } catch { return null; }
+  finally { clearTimeout(deadline); }
 }
 
 /** Claims a bundle offer — the backend adds the buy quantity + free items to the list. */
 export async function claimBundle(input: {
-  listId: string;
-  productAtShopId: string;
-  bundlePromotionId: string;
-  quantity: number;
+  listId: string; productAtShopId: string; bundlePromotionId: string; quantity: number;
+  preview?: { product: Product; check: BundleCheckResult; offer: import('./types').BundleOffer };
 }): Promise<void> {
-  try {
-    await api.post('/lists/claim-bundle', input);
-  } catch (error: any) {
-    throw apiError(error, 'Failed to add the bundle offer');
-  }
+  return queueListOperation('claim-bundle', input);
 }
 
 /**
@@ -352,24 +185,43 @@ export async function claimBundle(input: {
  * with unit prices. Degrades to null on failure — pack comparison is an
  * enhancement, never a blocker.
  */
-export async function fetchPackOptions(productId: string): Promise<PackOptionsResult | null> {
-  try {
-    const response = await api.get(`/products/${encodeURIComponent(productId)}/pack-options`);
-    return response.data ?? null;
-  } catch {
+const MAX_SAVED_EXTRA_AGE_MS = 5 * 60 * 1000;
+async function pricingExtra<T>(kind: string, productId: string): Promise<T | null> {
+  const replica = await getActiveListReplica();
+  const key = `product-extra:${kind}:${productId}`;
+  const current = async () => await getActiveListReplica().catch(() => null) === replica;
+  const entry = await localCatalogProduct(productId).catch(() => null);
+  if (!await current()) return null;
+  if (entry && !entry.product) {
+    await replica.store.commit(replica.scope, { documents: [{ key, value: null }] });
     return null;
   }
+  const fallback = async (): Promise<T | null> => {
+    const saved = await replica.store.read(replica.scope, key).catch(() => null);
+    if (!await current() || !saved?.value || typeof saved.savedAt !== 'number'
+      || Date.now() < saved.savedAt || Date.now() - saved.savedAt > MAX_SAVED_EXTRA_AGE_MS) return null;
+    return { ...saved.value, cachedAt: saved.savedAt };
+  };
+  if (!isProductNetworkAvailable()) return fallback();
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 5000);
+  try {
+    const value = await requestProduct<T>(`/products/${encodeURIComponent(productId)}/${kind}`, undefined, 5000);
+    if (!await current()) return null;
+    const latest = await localCatalogProduct(productId).catch(() => null);
+    if (!await current() || latest && !latest.product) return null;
+    if (value) await replica.store.commit(replica.scope, { documents: [{ key, value: { savedAt: Date.now(), value } }] }).catch(() => {});
+    return value;
+  } catch (error: any) {
+    if (!await current()) return null;
+    const status = error?.response?.status || error?.status;
+    return !error?.silent && (!status || status >= 500 || [408, 429].includes(status)) ? fallback() : null;
+  } finally { clearTimeout(deadline); }
 }
-
-/**
- * Quantity-based price tiers (e.g. 7 for £9.00) from the lowest-priced shop.
- * Degrades to null on failure — tiers are an enhancement, never a blocker.
- */
-export async function fetchPriceTiers(productId: string): Promise<PriceTiersResult | null> {
-  try {
-    const response = await api.get(`/products/${encodeURIComponent(productId)}/price-tiers`);
-    return response.data ?? null;
-  } catch {
-    return null;
-  }
+/** On-demand pricing; identity catalog data is never a substitute for current supplier prices. */
+export function fetchPackOptions(productId: string): Promise<PackOptionsResult | null> {
+  return pricingExtra<PackOptionsResult>('pack-options', productId);
+}
+export function fetchPriceTiers(productId: string): Promise<PriceTiersResult | null> {
+  return pricingExtra<PriceTiersResult>('price-tiers', productId);
 }

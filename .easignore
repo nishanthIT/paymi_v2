@@ -46,6 +46,15 @@ example
 # Build inputs only; release evidence, signing exports and local artifacts stay local.
 /docs/
 /release-artifacts/
+# Product/list databases are created on the device after installation.
+# Never upload a populated local database (including its SQLite sidecar files).
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+/tests/
 credentials.json
 .env
 .env.*

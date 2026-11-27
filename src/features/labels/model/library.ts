@@ -98,15 +98,15 @@ export function addJob(list: PrintJob[], job: Omit<PrintJob, 'id' | 'createdAt'>
 export function toolInfo(toolId: string): { title: string; pathname: string; params?: Record<string, string> } | null {
   switch (toolId) {
     case 'SEL_STANDARD':
-      return { title: 'Shelf labels · Standard', pathname: '/(app)/labels/shelf', params: { mode: 'standard' } };
+      return { title: 'Shelf price labels', pathname: '/(app)/labels/shelf', params: { mode: 'standard' } };
     case 'SEL_PROMO':
-      return { title: 'Shelf labels · Promo', pathname: '/(app)/labels/shelf', params: { mode: 'promo' } };
+      return { title: 'Offer price labels', pathname: '/(app)/labels/shelf', params: { mode: 'promo' } };
     case 'REDUCED_STICKER':
-      return { title: 'Reduced sticker', pathname: '/(app)/labels/reduced' };
+      return { title: 'Reduced price stickers', pathname: '/(app)/labels/reduced' };
     case 'MIXED':
-      return { title: 'Mixed sheet', pathname: '/(app)/labels/mixed' };
+      return { title: 'Mixed label sheets', pathname: '/(app)/labels/mixed' };
     case 'RUNNER':
-      return { title: 'Shelf liner', pathname: '/(app)/labels/runner' };
+      return { title: 'Shelf message strips', pathname: '/(app)/labels/runner' };
   }
   const template = toolId.startsWith('TEMPLATE_') ? TEMPLATES.find((t) => t.id === toolId.slice(9)) : undefined;
   return template ? { title: template.title, pathname: '/(app)/labels/template/[id]', params: { id: template.id } } : null;

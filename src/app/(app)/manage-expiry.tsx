@@ -3,16 +3,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  AppState,
   FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
@@ -36,13 +36,23 @@ import {
   updateExpiryCategory,
   updateExpiryProduct,
   type ExpiryCategory,
-  type ExpiryFilter,
   type ExpiryProduct,
   type ExpirySearchProduct,
   type ExpiryStatus,
 } from '@/features/expiry/api';
 import { subscribeExpiryScan } from '@/features/expiry/scan-bridge';
-import { matchesSearch } from '@/utils/search';
+import { ExpiryFiltersBar } from '@/features/expiry/components/expiry-filters';
+import {
+  DEFAULT_EXPIRY_FILTERS,
+  filterExpiryProducts,
+  getExpiryCounts,
+  getExpiryFacets,
+  getExpiryStatus,
+  getLocalDay,
+  indexExpiryProducts,
+  type ExpiryFilters,
+  type ExpiryScope,
+} from '@/features/expiry/filters';
 import { DateTimeField } from '@/features/shop-tools/components/date-time-field';
 import { EmptyState } from '@/features/shop-tools/components/empty-state';
 import { Fab, RecordCard, StatusPill } from '@/features/shop-tools/components/primitives';
@@ -72,11 +82,33 @@ export default function ManageExpiryScreen() {
   const router = useRouter();
 
   const [tab, setTab] = useState<Tab>('all');
-  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<ExpiryFilters>(DEFAULT_EXPIRY_FILTERS);
+  const deferredSearch = useDeferredValue(filters.search);
+  const [today, setToday] = useState(() => getLocalDay());
   const [showAdd, setShowAdd] = useState(false);
   const [scanned, setScanned] = useState<ExpirySearchProduct | null>(null);
   const [editing, setEditing] = useState<ExpiryProduct | null>(null);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  // Keep calendar-day filters correct across midnight and when resuming the app.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshDay = () => {
+      clearTimeout(timer);
+      setToday(getLocalDay());
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      timer = setTimeout(refreshDay, midnight.getTime() - Date.now() + 50);
+    };
+    refreshDay();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshDay();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
 
   // Reopen the add sheet with the scanned product once the scanner hands it back.
   useEffect(() => {
@@ -92,10 +124,10 @@ export default function ManageExpiryScreen() {
     };
   }, []);
 
-  const filter: ExpiryFilter = tab === 'categories' ? 'all' : tab === 'all' ? 'active' : tab;
+  const scope: ExpiryScope = tab === 'categories' || tab === 'all' ? 'active' : tab;
   const list = useQuery({
-    queryKey: expiryKeys.list(filter),
-    queryFn: () => fetchExpiryProducts(filter),
+    queryKey: expiryKeys.list('all'),
+    queryFn: () => fetchExpiryProducts('all'),
     staleTime: 30_000,
   });
   const notifications = useQuery({
@@ -129,19 +161,49 @@ export default function ManageExpiryScreen() {
   });
   const remove = useMutation({ mutationFn: deleteExpiryProduct, onSettled: invalidate });
 
-  const counts = list.data?.counts;
-  const visible = useMemo(() => {
-    const products = list.data?.products ?? [];
-    const term = search.trim();
-    if (!term) return products;
-    return products.filter((p) =>
-      matchesSearch(term, p.productName, p.productBarcode, p.batchNumber),
-    );
-  }, [list.data, search]);
+  const indexed = useMemo(() => indexExpiryProducts(list.data?.products ?? []), [list.data?.products]);
+  const counts = useMemo(() => getExpiryCounts(indexed, today), [indexed, today]);
+  const facets = useMemo(
+    () => getExpiryFacets(indexed, scope, today),
+    [indexed, scope, today],
+  );
+  const { category, datePreset, startDate, endDate, sort } = filters;
+  const visible = useMemo(
+    () => filterExpiryProducts(indexed, {
+      search: deferredSearch, category, datePreset, startDate, endDate, sort,
+    }, scope, today),
+    [indexed, deferredSearch, category, datePreset, startDate, endDate, sort, scope, today],
+  );
+  const totalCount = scope === 'disposed' ? counts.disposed
+    : scope === 'expired' ? counts.expired
+      : scope === 'expiring-soon' ? counts.expiringSoon : counts.all;
+  const hasFilters = filters.search.trim().length > 0
+    || filters.category !== null || filters.datePreset !== 'all' || filters.sort !== 'nearest'
+    || tab !== 'all';
 
-  const toggleDisposed = (product: ExpiryProduct) => {
+  const clearFilters = () => {
+    setFilters(DEFAULT_EXPIRY_FILTERS);
+    setTab('all');
+  };
+  const changeFilters = (next: ExpiryFilters) => {
+    // A selected date range replaces the narrower Expiring/Expired shortcut.
+    if (next.datePreset !== filters.datePreset && scope !== 'disposed') {
+      setTab('all');
+    }
+    setFilters(next);
+  };
+  const changeTab = (next: Tab) => {
+    setTab(next);
+    if (next !== 'categories') {
+      setFilters((current) => ({ ...current, datePreset: 'all' }));
+    }
+  };
+
+  const { mutate: updateProduct } = update;
+  const { mutate: removeProduct } = remove;
+  const toggleDisposed = useCallback((product: ExpiryProduct) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    update.mutate(
+    updateProduct(
       { id: product.id, input: { isDisposed: !product.isDisposed } },
       {
         onSuccess: () =>
@@ -149,22 +211,32 @@ export default function ManageExpiryScreen() {
         onError: (error: any) => showToast(error?.message ?? 'Could not update', 'error'),
       },
     );
-  };
+  }, [updateProduct, showToast]);
 
-  const handleDelete = (product: ExpiryProduct) => {
+  const handleDelete = useCallback((product: ExpiryProduct) => {
     Alert.alert('Remove from tracking', `Stop tracking ${product.productName}?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
         style: 'destructive',
         onPress: () =>
-          remove.mutate(product.id, {
+          removeProduct(product.id, {
             onSuccess: () => showToast('Removed from tracking', 'success'),
             onError: (error: any) => showToast(error?.message ?? 'Could not remove', 'error'),
           }),
       },
     ]);
-  };
+  }, [removeProduct, showToast]);
+
+  const renderProduct = useCallback(({ item }: { item: ExpiryProduct }) => (
+    <ExpiryRow
+      product={item}
+      today={today}
+      onEdit={setEditing}
+      onToggleDisposed={toggleDisposed}
+      onDelete={handleDelete}
+    />
+  ), [today, toggleDisposed, handleDelete]);
 
   const notificationCount = notifications.data?.length ?? 0;
 
@@ -175,40 +247,45 @@ export default function ManageExpiryScreen() {
       rightIcon={notificationCount > 0 ? 'notifications' : 'notifications-outline'}
       onRightPress={() => setShowNotifications(true)}
     >
-      <SegmentedTabs<Tab>
-        options={[
-          { value: 'all', label: 'Active', count: counts?.all },
-          { value: 'expiring-soon', label: 'Expiring', count: counts?.expiringSoon },
-          { value: 'expired', label: 'Expired', count: counts?.expired },
-          { value: 'disposed', label: 'Disposed', count: counts?.disposed },
-          { value: 'categories', label: 'Reminders' },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
+      <View style={styles.tabs}>
+        <SegmentedTabs<Tab>
+          options={[
+            { value: 'all', label: 'Active', count: counts?.all },
+            { value: 'expiring-soon', label: 'Expiring', count: counts?.expiringSoon },
+            { value: 'expired', label: 'Expired', count: counts?.expired },
+            { value: 'disposed', label: 'Disposed', count: counts?.disposed },
+            { value: 'categories', label: 'Reminders' },
+          ]}
+          value={tab}
+          onChange={changeTab}
+        />
+      </View>
 
       {tab === 'categories' ? (
         <CategoriesTab categories={categories} />
       ) : (
         <>
-          <View style={styles.searchRow}>
-            <View style={styles.searchBar}>
-              <Ionicons name="search" size={16} color={Colors.light.textLight} />
-              <TextInput
-                value={search}
-                onChangeText={setSearch}
-                placeholder="Search name, barcode or batch"
-                placeholderTextColor={Colors.light.textLight}
-                style={styles.searchInput}
-              />
-            </View>
-          </View>
+          <ExpiryFiltersBar
+            filters={filters}
+            onChange={changeFilters}
+            onReset={clearFilters}
+            facets={facets}
+            resultCount={visible.length}
+            totalCount={totalCount}
+            loading={list.isLoading || deferredSearch !== filters.search}
+            hasFilters={hasFilters}
+          />
           {list.isLoading ? (
             <ListSkeleton rows={6} height={88} />
           ) : (
             <FlatList
               data={visible}
               keyExtractor={(item) => item.id}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              initialNumToRender={12}
+              maxToRenderPerBatch={12}
+              windowSize={7}
               contentContainerStyle={styles.listContent}
               refreshControl={
                 <RefreshControl
@@ -217,19 +294,14 @@ export default function ManageExpiryScreen() {
                   tintColor={Colors.light.primary}
                 />
               }
-              renderItem={({ item }) => (
-                <ExpiryRow
-                  product={item}
-                  onEdit={() => setEditing(item)}
-                  onToggleDisposed={() => toggleDisposed(item)}
-                  onDelete={() => handleDelete(item)}
-                />
-              )}
+              renderItem={renderProduct}
               ListEmptyComponent={
                 <EmptyState
                   icon="calendar-outline"
-                  title="Nothing here"
-                  subtitle="Add products with their expiry dates to get reminders before they expire."
+                  title={list.isError ? 'Could not load products' : hasFilters ? 'No matching products' : 'Nothing here'}
+                  subtitle={list.isError ? 'Pull down to try again.' : hasFilters
+                    ? 'Try another search or clear your filters to see more products.'
+                    : 'Add products with their expiry dates to get reminders before they expire.'}
                 />
               }
             />
@@ -319,63 +391,82 @@ export default function ManageExpiryScreen() {
   );
 }
 
-function ExpiryRow({
+const ExpiryRow = React.memo(function ExpiryRow({
   product,
+  today,
   onEdit,
   onToggleDisposed,
   onDelete,
 }: {
   product: ExpiryProduct;
-  onEdit: () => void;
-  onToggleDisposed: () => void;
-  onDelete: () => void;
+  today: number;
+  onEdit: (product: ExpiryProduct) => void;
+  onToggleDisposed: (product: ExpiryProduct) => void;
+  onDelete: (product: ExpiryProduct) => void;
 }) {
+  const { daysUntilExpiry, status } = getExpiryStatus(product, today);
   const daysLabel = product.isDisposed
-    ? `Disposed ${product.disposedAt ? formatDate(product.disposedAt) : ''}`
-    : product.daysUntilExpiry < 0
-      ? `Expired ${Math.abs(product.daysUntilExpiry)}d ago`
-      : product.daysUntilExpiry === 0
-        ? 'Expires today'
-        : `${product.daysUntilExpiry}d left`;
+    ? 'Disposed'
+    : daysUntilExpiry == null
+      ? 'Date unavailable'
+      : daysUntilExpiry < 0
+        ? `Expired ${Math.abs(daysUntilExpiry)}d ago`
+        : daysUntilExpiry === 0
+          ? 'Expires today'
+          : `${daysUntilExpiry}d left`;
+  // Expiry is a calendar date, not a timestamp: display without a UTC/local shift.
+  const expiryLabel = daysUntilExpiry == null ? 'Date unavailable'
+    : formatDate(new Date(`${product.expiryDate.slice(0, 10)}T12:00:00`));
 
   return (
-    <RecordCard onPress={onEdit} onLongPress={onDelete}>
+    <RecordCard onPress={() => onEdit(product)} onLongPress={() => onDelete(product)}>
       <View style={styles.expiryRow}>
         <ProductImage img={product.productImage} barcode={product.productBarcode} style={styles.productThumb} />
         <View style={styles.flex1}>
-          <Text style={styles.recordTitle} numberOfLines={1}>
+          <Text style={styles.recordTitle} numberOfLines={2}>
             {product.productName}
           </Text>
           <Text style={styles.recordMeta}>
-            Qty {product.quantity} · {formatDate(product.expiryDate)}
+            Qty {product.quantity} · {expiryLabel}
             {product.batchNumber ? ` · Batch ${product.batchNumber}` : ''}
           </Text>
-          {!!product.categoryName && (
-            <Text style={styles.categoryTag}>{product.categoryName}</Text>
+          {!!product.productBarcode && <Text style={styles.recordMeta}>{product.productBarcode}</Text>}
+          {!!(product.productCategory || product.categoryName) && (
+            <Text style={styles.categoryTag} numberOfLines={1}>
+              {[product.productCategory, product.categoryName].filter(Boolean).join(' · ')}
+            </Text>
+          )}
+          {product.isDisposed && !!product.disposedAt && (
+            <Text style={styles.recordMeta}>Disposed {formatDate(product.disposedAt)}</Text>
           )}
         </View>
-        <View style={styles.expiryRight}>
-          <StatusPill label={daysLabel} color={statusColor[product.status]} />
-          <Pressable onPress={onToggleDisposed} hitSlop={8} style={styles.disposeButton}>
-            <Ionicons
-              name={product.isDisposed ? 'refresh-outline' : 'trash-outline'}
-              size={18}
-              color={product.isDisposed ? Colors.light.primary : Colors.light.error}
-            />
-            <Text
-              style={[
-                styles.disposeText,
-                { color: product.isDisposed ? Colors.light.primary : Colors.light.error },
-              ]}
-            >
-              {product.isDisposed ? 'Restore' : 'Dispose'}
-            </Text>
-          </Pressable>
-        </View>
+      </View>
+      <View style={styles.expiryRight}>
+        <StatusPill label={daysLabel} color={daysUntilExpiry == null ? Colors.light.textLight : statusColor[status]} />
+        <Pressable
+          onPress={(event) => { event.stopPropagation(); onToggleDisposed(product); }}
+          accessibilityRole="button"
+          accessibilityLabel={`${product.isDisposed ? 'Restore' : 'Dispose'} ${product.productName}`}
+          style={styles.disposeButton}
+        >
+          <Ionicons
+            name={product.isDisposed ? 'refresh-outline' : 'trash-outline'}
+            size={18}
+            color={product.isDisposed ? Colors.light.primary : Colors.light.error}
+          />
+          <Text
+            style={[
+              styles.disposeText,
+              { color: product.isDisposed ? Colors.light.primary : Colors.light.error },
+            ]}
+          >
+            {product.isDisposed ? 'Restore' : 'Dispose'}
+          </Text>
+        </Pressable>
       </View>
     </RecordCard>
   );
-}
+});
 
 function AddExpirySheet({
   visible,
@@ -567,7 +658,7 @@ function EditExpirySheet({
   if (key !== lastKey) {
     setLastKey(key);
     if (product) {
-      setExpiryDate(new Date(product.expiryDate));
+      setExpiryDate(new Date(`${product.expiryDate.slice(0, 10)}T12:00:00`));
       setQuantityText(String(product.quantity));
       setBatchNumber(product.batchNumber ?? '');
       setNotes(product.notes ?? '');
@@ -622,7 +713,8 @@ function CategoriesTab({
   const [editing, setEditing] = useState<ExpiryCategory | null>(null);
   const [showForm, setShowForm] = useState(false);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: expiryKeys.categories });
+  // Reminder changes also update list badges, category names and filter options.
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['expiry'] });
   const create = useMutation({ mutationFn: createExpiryCategory, onSettled: invalidate });
   const update = useMutation({
     mutationFn: ({ id, input }: { id: string; input: Parameters<typeof updateExpiryCategory>[1] }) =>
@@ -788,27 +880,12 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  searchRow: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.sm,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.light.backgroundCard,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    paddingHorizontal: Spacing.md,
-  },
-  searchInput: {
-    ...Typography.body,
-    color: Colors.light.text,
-    flex: 1,
-    paddingVertical: 10,
+  tabs: {
+    flexShrink: 0,
+    minHeight: 56,
   },
   listContent: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.lg,
     paddingBottom: 120,
     gap: Spacing.sm,
@@ -844,13 +921,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   expiryRight: {
-    alignItems: 'flex-end',
-    gap: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+    marginTop: Spacing.xs,
   },
   disposeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    minHeight: 44,
+    paddingHorizontal: Spacing.sm,
   },
   disposeText: {
     ...Typography.caption,

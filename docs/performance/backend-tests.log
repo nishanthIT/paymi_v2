@@ -1,0 +1,569 @@
+npm notice run wholesale-backend@1.0.0 test
+npm notice run node --test --test-concurrency=1 "tests/*.test.js"
+✔ public deletion resource needs no app and does not embed credentials or permit framing (702.670617ms)
+✔ request reauthenticates current account, is idempotent, and status requires a private receipt (245.845582ms)
+✔ owner deletion preserves staff, co-owner, workspace, tasks and shared lists; files and stale sessions are removed (98.11135ms)
+✔ employee deletion cannot remove another role with the same ID; file errors remain retryable (33.980208ms)
+✔ admin deletion removes the account without deleting its managed shop (57.317844ms)
+✔ former employees can request deletion with credentials without regaining workspace access (38.970907ms)
+✔ admin customer creation hashes passwords and every customer response omits credentials (1336.579892ms)
+✔ ordinary customers cannot invoke administrative credential operations (54.011001ms)
+✔ admin customer password changes revoke sessions and clear recovery proofs atomically (659.643805ms)
+✔ company staff password updates revoke old sessions and never return hashes (897.71232ms)
+✔ shop employee password changes revoke old tokens and bcrypt truncation is rejected (935.411082ms)
+✔ registration/recovery responses and resend cooldown do not reveal whether an address exists (1160.455533ms)
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EAUTH' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EAUTH' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'MAIL_NOT_ACCEPTED' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'MAIL_NOT_ACCEPTED' }
+}
+✔ SMTP failures return the same retryable registration error for new and existing accounts (126.479071ms)
+✔ the code sent by registration completes signup, and resend cooldown keeps that code valid (240.809754ms)
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'MAIL_NOT_ACCEPTED' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'MAIL_NOT_ACCEPTED' }
+}
+✔ password recovery reports SMTP rejection privately, releases failed sends, and completes reset with the emailed code (497.283861ms)
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EMESSAGE' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EMESSAGE' }
+}
+✔ concurrent registration and recovery requests cannot report success before SMTP acceptance (241.467243ms)
+✔ resend responses report remaining cooldown without sending again or extending it (61.317536ms)
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EAUTH' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EAUTH' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EAUTH' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EAUTH' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'EAUTH' }
+}
+✔ failed OTP sends still count toward authentication abuse limits (90.25161ms)
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'MAIL_API_AUTH_FAILED' }
+}
+Application operation {
+  component: 'controller/auth.js',
+  error: { name: 'Error', code: 'MAIL_API_AUTH_FAILED' }
+}
+✔ HTTPS delivery rejection is retryable and accepted registration/reset codes complete both flows (686.8533ms)
+✔ account restrictions prevent new sessions, authenticated me and socket connections until expiry (72.783939ms)
+✔ cookie-only socket restoration authenticates the correct user; explicit bad tokens cannot fall back (74.052318ms)
+✔ durable OTP attempts and consumption remain atomic across independent application stores with Redis unavailable (178.902714ms)
+✔ reset-code races change the password once and revoke prior sessions (666.249529ms)
+✔ registration retries remain idempotent while a valid proof cannot create multiple accounts (1662.491019ms)
+Request failed {
+  name: 'Error',
+  code: 'INVALID_UPLOAD',
+  databaseCode: undefined,
+  service: undefined,
+  model: undefined,
+  table: undefined,
+  column: undefined,
+  action: undefined
+}
+✔ authenticated image routes reject active content and traversal, and private incident images stay tenant scoped (160.647741ms)
+✔ one-time reset proof is consumed atomically across simultaneous verifiers (1.439991ms)
+✔ concurrent wrong OTP attempts cannot lose increments or revive a consumed proof (2.193665ms)
+✔ OTP expiry, flow separation and resend reservation are enforced (0.382691ms)
+✔ a failed mail send invalidates its proof and permits a fresh delivery attempt (0.249029ms)
+✔ delivery stays pending until accepted and an old completion cannot mark a newer reservation sent (0.211943ms)
+✔ late mail failure cleanup preserves a newer code, cooldown and other OTP flows (0.270695ms)
+✔ rotating IP addresses cannot bypass account auth quota and no email is stored (0.623722ms)
+✔ rotating email addresses cannot bypass IP quota; shared IP receives generous allowance (2.142721ms)
+✔ sustained blocked requests create temporary auth restriction, storage failures fail closed (0.469066ms)
+✔ account throttle backoff progresses while blocked-request logging is sampled (0.211416ms)
+✔ new JWT claims bind issuer/audience and legacy compatibility can be disabled (0.242117ms)
+▶ shop owner creates employees
+  ✔ creates only a shop membership in the owner's own shop, never company membership (295.045391ms)
+  ✔ a client-submitted shopId for another shop is rejected (39.508042ms)
+  ✔ a shop owner cannot assign company roles or permissions (442.396413ms)
+✔ shop owner creates employees (1646.478159ms)
+▶ shop employees and owners cannot reach company administration
+  ✔ shop employee gets 403 on every company endpoint (441.295772ms)
+  ✔ shop owner gets 403 on every company endpoint (461.690867ms)
+  ✔ previously unauthenticated company endpoints now require a token (38.66956ms)
+  ✔ a forged EMPLOYEE token for a shop employee still has no company access (60.557677ms)
+✔ shop employees and owners cannot reach company administration (1465.221845ms)
+▶ cross-shop isolation
+  ✔ owner B only sees Bravo employees (16.435969ms)
+  ✔ owner B cannot read or change an Alpha employee by id (79.243147ms)
+  ✔ owner B cannot track, read or claim Alpha lists or shop (93.243785ms)
+  ✔ Bravo employee cannot read Alpha lists (253.883678ms)
+  ✔ admin customer view cannot be pointed at another customer's shop (21.749091ms)
+✔ cross-shop isolation (1168.069122ms)
+▶ deactivation and stale sessions
+  ✔ inactive employee loses access on an existing token; lists are kept (1020.315986ms)
+  ✔ removing an employee keeps the account and lists but revokes access (517.867848ms)
+  ✔ bumping the session version invalidates old tokens (499.809613ms)
+✔ deactivation and stale sessions (2038.339427ms)
+▶ single shop role
+  ✔ the shop manager role no longer exists and only the owner manages employees (499.868483ms)
+  ✔ a regular shop employee cannot manage employees (481.85817ms)
+✔ single shop role (981.895855ms)
+▶ company staff
+  ✔ staff keep exactly their granted company permissions (201.980498ms)
+  ✔ deactivated company membership revokes existing sessions (111.268398ms)
+  ✔ company staff list contains only company staff (30.838806ms)
+  ✔ staff managers cannot grant permissions they do not hold (285.922792ms)
+✔ company staff (630.468336ms)
+▶ dual membership
+  ✔ company and shop permissions are checked independently (879.617231ms)
+  ✔ a shop owner cannot attach an existing company staff account to their shop (29.12146ms)
+✔ dual membership (909.038307ms)
+▶ Customers → Customer details → Employees
+  ✔ shows the customer's shop employees, status counts and their lists (94.934912ms)
+  ✔ viewing customer employees grants them no company access (270.281578ms)
+✔ Customers → Customer details → Employees (365.501937ms)
+▶ realtime shop rooms
+  ✔ only members/owner of a shop may join its list room (4.784416ms)
+✔ realtime shop rooms (4.902103ms)
+✔ startup checks actual schema and supplies safe actionable diagnostics (31.607621ms)
+✔ startup rejects unapplied list migrations before accepting broken list requests (5.899222ms)
+✔ database fallback survives new instances and expires strings, hashes, lists and sets (36.008805ms)
+✔ concurrent rate limits have atomic increments and TTL, database failure stays fail closed (14.875172ms)
+Redis ready; durable PostgreSQL fallback ready
+Redis ready; durable PostgreSQL fallback ready
+✔ real Redis outage and reconnection cannot resurrect consumed or stale values (128.608582ms)
+✔ actual synthetic pg_dump/pg_restore stays closed until ledger replay removes erased identities (1054.698208ms)
+✔ legacy barcode index exists and exact lookup still returns current price fields (953.198249ms)
+✔ candidate union collapses multiple matching paths for the same product (16.022112ms)
+✔ lookup remains authenticated and rejects an unauthorized shop selection (39.711467ms)
+✔ normalization preserves checksums, case identities and arbitrary codes (0.983959ms)
+✔ indexed candidates bind all identifiers and retain field restrictions (0.276085ms)
+✔ misses and ambiguous matches never hydrate products or supplier prices (0.418275ms)
+✔ hydration is bounded by product id and retains exact case match and selected fields (0.251026ms)
+✔ catalog changes between candidate lookup and hydration cannot return a mismatched product (0.120818ms)
+✔ every catalogue lookup variant and administrative export requires authentication (855.138237ms)
+✔ pack comparison and cheapest-price tiers exclude other customers retail prices (101.520965ms)
+✔ catalogue responses omit import provenance while preserving product and supplier prices (119.253803ms)
+✔ tenant identifiers and company privileges are verified on the server (109.898923ms)
+✔ pagination and batch limits reject excessive work before executing business queries (22.640589ms)
+✔ bulk ID selection uses bounded stable cursor pages without losing legitimate results (134.145809ms)
+✔ SQL metacharacters remain ordinary search data and do not expose other records (25.914521ms)
+✔ public marketing endpoints do not disclose unpublished records through all flags or direct IDs (148.440286ms)
+✔ delivery/storage migration defaults to read-only and reports zero message deletions (600.096408ms)
+✔ targeted additive apply preserves every existing history/upload field and can be replayed (595.173071ms)
+✔ a preservation failure rolls back schema, message changes and the migration ledger together (612.191756ms)
+✔ application Prisma driver previews and applies the same guarded migration (662.237752ms)
+✔ an unrecorded partial schema is rejected without guessing or applying unrelated migrations (582.117379ms)
+✔ recorded checksum/schema drift and unfinished migration records fail closed (566.829018ms)
+✔ simultaneous opens from both participants reuse one direct room and return an initial page only when new (1043.704302ms)
+✔ unopened direct inbox receives one copy on every device, including correct ownership on sender devices (179.709767ms)
+✔ delivery acknowledgements and read receipts persist once, notify unopened sender devices, and survive reload (383.775316ms)
+✔ receipt APIs reject forged recipients, wrong room IDs, blocked messages and self delivery (304.751225ms)
+✔ revoked retail memberships cannot reopen, send, acknowledge or receive an existing private room (261.600647ms)
+✔ a committed send returns while cache work is still pending and retries preserve one message (69.903288ms)
+✔ all authorized existing groups, teams and direct histories are visible; listing is strictly read-only (1149.964378ms)
+✔ team rosters derive from active memberships without recreating participant records (209.814479ms)
+✔ missing shop links do not trigger replacement chat creation (30.89489ms)
+✔ owners and active employees see only the selected shop roster; company roles confer no chat access (1503.087915ms)
+✔ both employee devices receive background refresh without participant rows; unauthorized accounts receive nothing (260.945169ms)
+✔ concurrent first posts from two devices join once and preserve both messages (68.355901ms)
+✔ create, assign, deactivate, reactivate and remove refresh owners and active members without leaking to another shop (804.220954ms)
+✔ shop diagnostics report legacy and inactive relationships without modifying data or exposing personal fields (74.72696ms)
+✔ camera JPEG multipart uploads send and download for owners and employees; outsiders and removed members cannot fetch them (592.836937ms)
+✔ photo retries after a lost response create one message and one event without changing newer chat activity (556.860207ms)
+✔ conversation search matches complete authorized history, attachment names, participant names and names (1327.337308ms)
+✔ message search includes older pages and filenames and keeps the existing chronological response (194.055377ms)
+✔ cursor pagination has no gaps or duplicate messages when new messages arrive or the boundary is deleted (293.536587ms)
+✔ search and cursors never bypass shop access, blocked authors or removed-message filtering (181.094933ms)
+✔ invalid query parameters return a client error, not a misleading unavailable error (95.545472ms)
+Application operation { component: 'controller/chat.js' }
+✔ schema failures are identified without exposing SQL, credentials or message content (41.518747ms)
+✔ text retries persist once, reject conflicting payloads and do not resurrect deleted messages (82.878321ms)
+Chat refresh deferred {
+  name: 'Error',
+  code: 'UNKNOWN',
+  databaseCode: undefined,
+  service: 'cache',
+  model: undefined,
+  table: undefined,
+  column: undefined,
+  action: undefined
+}
+✔ a post-commit cache outage still acknowledges and broadcasts a saved message and safe retry (70.711437ms)
+✔ document retries reuse the original upload and require current conversation access (61.462708ms)
+✔ two Socket.IO instances share user-room events and authorized remote-socket operations through Redis (116.613402ms)
+✔ schedule uses a stable UTC cutoff, catches downtime, and validates worker settings (781.408468ms)
+✔ expires only strictly older messages and cascades receipts while preserving rooms, participants and newer history (23.378113ms)
+✔ shared newer files survive, legacy absolute/query URLs are resolved safely, and old abandoned/missing files are removed (85.711971ms)
+Chat attachment deletion will retry {
+  name: 'Error',
+  code: 'ETIMEDOUT',
+  databaseCode: undefined,
+  service: undefined,
+  model: undefined,
+  table: undefined,
+  column: undefined,
+  action: undefined
+}
+✔ file failures leave durable retry jobs; missing files and crash-after-delete retries are successful (62.895311ms)
+✔ simultaneous workers create one daily run and never expire a message twice (80.751899ms)
+✔ attachment deletion outbox rolls back with message expiry and resumes after restart (44.24161ms)
+✔ queued files cannot be sent and references added before dispatch protect shared bytes (129.289149ms)
+✔ retention preserves moderation evidence before detaching an expired message (34.595074ms)
+✔ worker starts automatically, skips restore mode, and stops cleanly (48.611241ms)
+✔ raw expiry comparisons stay in UTC for positive and negative database timezone offsets (69.930219ms)
+✔ operations preview reports shared attachment preservation without changing history or queue state (26.193801ms)
+✔ a full batch across many chats and attachments uses bounded database calls and keeps latest activity (66.620969ms)
+✔ bulk file queue preserves exact shared references and existing provider descriptors (21.178551ms)
+✔ legacy reported attachments copy once per batch and stay until every report has independent evidence (75.455478ms)
+✔ posting requires no rules acceptance and rejects content larger than the server limit (1067.927895ms)
+✔ reports are limited to accessible content, deduplicated and available only to moderators (145.273742ms)
+✔ blocking hides group history and summary, rejects direct messages and forged new chats, and filters realtime bodies (581.650724ms)
+✔ moderation removes reported content from histories and summaries and records a decision (95.046697ms)
+✔ chat attachment sharing requires uploader ownership and private file requests require chat access (128.027101ms)
+✔ socket clients cannot relay a forged message or sender identity (144.675017ms)
+✔ deleting a legacy message cannot unlink arbitrary files or another message attachment (137.67906ms)
+✔ default migration run is read-only and reports only reviewed chat changes (640.16344ms)
+✔ targeted migration commits schema and ledger together, preserves history and is safe to rerun (597.33529ms)
+✔ preservation verification failure rolls back schema, message changes and migration ledger (588.806973ms)
+✔ application Prisma driver applies the same guarded transaction and defaults to read-only (610.620053ms)
+✔ Prisma rolls back the complete repair when preservation checks fail (598.431397ms)
+✔ storage configuration is independent of cwd and rejects unsafe or incomplete locations (1.231029ms)
+✔ attachment identifiers normalize legacy URLs without accepting paths or URL-encoded traversal (0.304138ms)
+✔ local writes record ownership before bytes and keep private permissions and legacy URL contract (7.584861ms)
+✔ failed ownership reservation writes no file or object (0.881989ms)
+✔ legacy null-provider descriptors still use local storage when new uploads switch to S3 (1.369675ms)
+✔ local storage refuses traversal and symlink reads without touching the target (2.049558ms)
+✔ supported MIME types produce safe server filenames without trusting client suffixes (0.123721ms)
+✔ cloud uploads use official commands, conditional immutable keys and private descriptors (0.433904ms)
+✔ cloud reads and deletes target the recorded bucket and version after defaults change (0.669713ms)
+✔ provider endpoint drift and forged storage keys fail before any network request (0.277256ms)
+✔ unknown response versions are removed only for the exact generated key, including paginated delete markers (0.394107ms)
+✔ unknown version cleanup fails safely on listing errors or non-server filenames and remains retryable (0.298248ms)
+✔ explicit unversioned providers use idempotent deletion without unsupported version APIs (0.122443ms)
+✔ missing cloud files are harmless but provider failures are never silently treated as missing (0.171531ms)
+✔ bounded evidence reads destroy provider streams when content exceeds the limit (0.339528ms)
+✔ compatible providers can disable conditional PUT without changing generated private object keys (0.156223ms)
+Application operation { component: 'routes/chat.js' }
+✔ uncertain upload keeps its descriptor until delayed cleanup can remove a late object (985.734385ms)
+Chat attachment deletion will retry {
+  name: 'AccessDenied',
+  code: 'UNKNOWN',
+  databaseCode: undefined,
+  service: undefined,
+  model: undefined,
+  table: undefined,
+  column: undefined,
+  action: undefined
+}
+✔ real S3 transport preserves private upload/send/download and shared-file retention, then retries provider deletion (372.393169ms)
+✔ additive SQL and pre-schema inspection preserve every existing table row (841.591443ms)
+✔ single verified supermarket becomes default without changing IDs, names, employees or business data (53.483097ms)
+✔ rerunning is idempotent and stale reports are rejected (61.848576ms)
+✔ default FK rejects another owner and supplier ownership fails even through direct database writes (6.929657ms)
+✔ multiple verified shops retain legacy/default state; explicit selection does not mutate any pointer (8.042834ms)
+✔ ambiguous and incomplete ownership is reviewed without guessing, copying or creating shops (25.658976ms)
+✔ recovery restores defaults only, retaining ownerships and all existing records; it is repeatable (28.475059ms)
+✔ existing owner and employee login still work; employee default never grants owner rights or disabled features (226.370549ms)
+✔ registration commits one named first shop and default; lost response retry works after OTP consumption (516.097391ms)
+✔ concurrent registration commits one account, shop, chat and receipt (33.961928ms)
+✔ concurrent HTTP onboarding retries all return the same committed shop (1449.287726ms)
+✔ registration cannot recreate an existing employee as a customer, even with a verified code (219.240073ms)
+✔ provisioning failure after account creation rolls every write back and permits retry (16.842502ms)
+✔ supplier prices and original employees/operational data remain byte-equivalent throughout (16.283508ms)
+✔ pure classification never infers a second owner from operational records or missing defaults (0.216918ms)
+✔ CLI requires a target, binds reports to it, supports reviewed local apply/recovery and refuses unapproved remote writes (583.144839ms)
+✔ a failed provider purge leaves deletion retryable and revokes all old sessions before erasure (858.452586ms)
+✔ verified ledger replay erases a restored account, preserves shared shops, rejects old tokens and advances ID sequences (25.857258ms)
+✔ Redis deletion failures propagate instead of silently falling back to local memory (0.385767ms)
+✔ journal storage failure prevents erasure; durable journal is integrity-protected and excludes account content (17.713518ms)
+▶ chats
+  ✔ shop employees use their own shop group chat but not another shop's (237.78148ms)
+  ✔ existing conversations still load and accept messages (60.26831ms)
+  ✔ chat selectors include retail users across shops and exclude company-only support staff (99.566962ms)
+  ✔ sockets: rooms are authorized and per-user events do not leak across account types (653.526061ms)
+✔ chats (3424.410235ms)
+▶ tasks
+  ✔ owner assigns only own active shop employees; employee works the task (144.337315ms)
+  ✔ editing a task keeps existing assignments and their progress, including deactivated employees (83.577984ms)
+✔ tasks (228.312833ms)
+▶ deactivation side effects
+  ✔ deactivated employee leaves the shop chat, notifications and selectors; history is kept; reactivation restores (520.159411ms)
+  ✔ status survives a refresh and failed actions report errors (31.446807ms)
+  ✔ lists stay with their shop and creator (155.399068ms)
+✔ deactivation side effects (707.37903ms)
+▶ per-tool shop access (read / write / edit)
+  ✔ owner switches tools and access levels for one employee; API and notifications follow (273.249134ms)
+  ✔ task progress needs write access, not edit (112.728031ms)
+✔ per-tool shop access (read / write / edit) (386.350721ms)
+▶ employee lists: owner views, copies and stays in sync
+  ✔ owner opens an employee list, copies it, and sees new items live (751.352355ms)
+✔ employee lists: owner views, copies and stays in sync (751.704454ms)
+▶ company views
+  ✔ company staff page never lists shop employees; customer details lists them per shop (343.454633ms)
+✔ company views (343.643156ms)
+✔ startup reuses and renames ALL Chat once without altering history or participants (929.15847ms)
+✔ all retail owners and employees see the same global room, search its history, and keep shop teams private (772.84723ms)
+✔ cash-and-carry owners, wholesale staff, company-only staff and anonymous clients cannot join global chat (325.217075ms)
+✔ cross-shop members and multiple devices receive live global messages, and reconnect can fetch missed messages (225.993772ms)
+✔ cross-shop private messages reuse one conversation, appear in Direct data, and exclude third parties (574.588124ms)
+✔ joining global never grants access to shop lists, and membership removal revokes an already joined socket (140.749532ms)
+✔ existing valid personal history is reopened without replacing its thread or shop scope (86.065548ms)
+✔ global image attachments are available to retail members and denied to cash-and-carry accounts (116.641862ms)
+✔ a team named Global Chat stays private and extra legacy global rooms remain intact (56.170653ms)
+✔ a fresh installation provisions exactly one shared room under concurrent startup (18.023242ms)
+✔ proxy trust defaults closed and rejects numeric hop counts/wildcards (20.584163ms)
+✔ CORS reflects only explicit trusted origins and permits security reauthentication header (4.591171ms)
+✔ the deployed admin is trusted in production without optional environment configuration (0.233587ms)
+✔ native app production origin works without browser-origin or proxy configuration (9.437746ms)
+✔ deployed admin login preflight includes credentials and session errors remain browser-readable (2.123825ms)
+✔ deployed admin cookie login reaches the handler while foreign origins remain denied (3.966488ms)
+✔ cookie mutations require trusted Origin; bearer native clients continue working (2.829577ms)
+✔ native API Origin and originless clients connect over both socket transports; foreign origins stay denied (45.752868ms)
+✔ headers prevent content sniffing, framing and caching; server errors redact internals (1.227077ms)
+✔ registration mail failure remains actionable while provider details stay private (1.57845ms)
+✔ query limits reject unbounded, duplicate, nested and malformed pagination parameters (5.008921ms)
+Request failed {
+  name: 'SyntaxError',
+  code: 'UNKNOWN',
+  databaseCode: undefined,
+  service: undefined,
+  model: undefined,
+  table: undefined,
+  column: undefined,
+  action: undefined
+}
+Request failed {
+  name: 'PayloadTooLargeError',
+  code: 'UNKNOWN',
+  databaseCode: undefined,
+  service: undefined,
+  model: undefined,
+  table: undefined,
+  column: undefined,
+  action: undefined
+}
+✔ JSON body bounds reject oversized batches, pollution keys, malformed and huge bodies (4.402955ms)
+✔ application diagnostics omit request credentials, SQL values, pricing and error text (0.295161ms)
+﹣ create → deactivate → reactivate survives 0ms DB latency (729.446223ms) # set TEST_DB_LATENCY_MS
+✔ transactional SMTP uses MAIL credentials, implicit TLS on 465 and bounded timeouts (0.890724ms)
+✔ port 587 requires STARTTLS instead of an implicit TLS handshake (0.086606ms)
+✔ missing credentials and invalid ports fail with safe diagnostic codes (0.311866ms)
+✔ registration and reset messages retain their recipient, code and expiry; verification sends no message (2.407863ms)
+✔ SMTP diagnostics retain the error code without logging credentials, recipient or OTP (0.256838ms)
+✔ delivery diagnostics expose known rejection labels and protocol codes only (0.432782ms)
+▶ employee membership migration
+  ✔ dry run classifies by provenance and writes nothing (16.456557ms)
+  ✔ apply maps employees to the right shop, removes unverified company access and keeps history (63.422623ms)
+  ✔ migrated accounts get the right access and stale tokens stop working (313.566872ms)
+  ✔ rerunning is a no-op and does not duplicate memberships or re-invalidate sessions (26.268053ms)
+  ✔ resolving a review explicitly assigns a shop without touching lists (187.931833ms)
+  ✔ rollback removes only rows the run created (37.058543ms)
+✔ employee membership migration (1398.681901ms)
+✔ new and existing accounts send, receive and upload without any acceptance row (1276.216235ms)
+✔ report identity, explanation and exact snapshot persist; own and inaccessible reports fail; races dedupe (116.624342ms)
+✔ all admin operations reject customer and delegated staff, and never expose reporter details publicly (280.319611ms)
+✔ admin can filter, investigate context, record internal notes and transition status without restricting account (309.175185ms)
+✔ account suspension denies existing sessions, login and socket reconnect; expiry and early reactivation preserve data (348.235816ms)
+✔ chat and account restrictions are independent, custom durations expire and chat blocks direct API writes (80.464143ms)
+✔ individual deletion preserves evidence, other authors and report status; concurrent requests are idempotent (60.661419ms)
+✔ bulk deletion requires both confirmations, survives retry/restart and preserves newer messages and other authors (609.893596ms)
+Moderation queue ready (PostgreSQL)
+✔ a failed bulk batch rolls back fully and the startup worker resumes the durable job (146.52326ms)
+✔ report snapshots preserve reported content and protected attachments after author deletion (1183.904337ms)
+✔ suspension applies to all sessions and uploads/typing while private workspace operations stay accessible (641.791044ms)
+✔ removal revokes reused attachment access and notifies active clients, while evidence remains admin-only (335.928906ms)
+Application operation { component: 'services/multiLayerCache.js' }
+Application operation { component: 'services/multiLayerCache.js' }
+✔ a persistent cache hit performs no writes and retains the remaining TTL (1.181414ms)
+✔ another cache instance observes group invalidation instead of returning local inventory (0.350691ms)
+✔ group invalidation prevents a pending old loader from repopulating inventory (0.335825ms)
+✔ key invalidation prevents a pending old loader from repopulating inventory (0.364337ms)
+✔ group invalidation waits for a publication already writing then removes it (0.277612ms)
+✔ new requests wait for invalidation to finish before consulting persistent cache (1.277527ms)
+✔ a failed loader is shared and subsequent requests can load again (0.462497ms)
+✔ cache errors fall through to the source loader without serving an in-memory copy (0.742961ms)
+✔ failed invalidation rejects and releases the lock for a later valid invalidation (0.193533ms)
+✔ second shop creation is transactional and concurrent/lost-response retries create exactly one shop (975.966624ms)
+✔ directory, default, and explicit selection require verified CUSTOMER ownership (156.23731ms)
+✔ lists, Collect Mode and retail stock are isolated; supplier prices and stock remain unchanged (631.296712ms)
+✔ employee access is explicit per shop, feature-specific, and never grants creation or company access (856.278374ms)
+✔ operational records and history IDs never cross supermarkets (339.493167ms)
+✔ company supplier endpoints cannot mutate or transfer into customer shops (141.347646ms)
+✔ list backfill preserves data, reports ambiguity, and supports repeatable apply and recovery (50.522123ms)
+✔ company supermarket directory is separate, searchable, permission-controlled and auditable (248.134376ms)
+✔ waste, age records, payouts, shifts, certificates and private photos remain shop-scoped (460.26463ms)
+✔ concurrent unavailable items from different suppliers use one list and preserve row IDs and quantities (985.083556ms)
+✔ consolidated read includes legacy and new supplier groups without rewriting history (151.090084ms)
+✔ collection preserves existing account, tracking, shop and read/edit permissions (626.577246ms)
+✔ original item IDs support editing, collecting and moving back to an ordinary list (195.021795ms)
+✔ Out of Stock provenance migration upgrades existing rows additively without inventing historical origins (85.876688ms)
+✔ normal list → Out of Stock → edit/collect/uncollect/change supplier → original list uses ordinary endpoints (1744.144752ms)
+✔ search/scanner additions to the virtual list never increment a moved item or its original list (305.048751ms)
+✔ supplier changes and exact removal preserve identical products from different original lists (264.143584ms)
+✔ legacy items have no invented origin and can still move to a selected ordinary list (116.256465ms)
+✔ alternate moves to real Out of Stock list IDs preserve original rows, origins and authorization (312.700521ms)
+✔ concurrent supplier changes merge the same origin atomically without losing quantities (212.409505ms)
+✔ overflow rejects supplier and original-list merges without modifying either item (223.760699ms)
+✔ virtual writes require the exact authorized row and preserve employee read/write/edit boundaries (537.95241ms)
+✔ tracked source lists can be edited and untracked without deleting the owner’s saved items (252.973198ms)
+✔ owner deletes a real Out of Stock list normally and a later add creates a valid new destination (72.62761ms)
+✔ a password update failure rolls back OTP consumption and permits retry with the same code (97.907457ms)
+✔ independent workers can commit only one password reset for a proof (46.995046ms)
+✔ invalid reset attempts share the existing limit and do not change a password (39.28346ms)
+✔ admin and employee resets revoke sessions and clear obsolete reset tokens (27.867353ms)
+✔ additive migration preserves historical customer reports and earnings and enforces typed ownership (1330.065096ms)
+✔ colliding customer/employee/admin IDs submit attributable reports and read only their own history (280.362487ms)
+✔ only authorized reviewers see identities and responses never expose account credentials (231.767246ms)
+✔ both approval aliases preserve customer-only rewards and record the actual reviewer type (28.81558ms)
+✔ concurrent customer approvals award once and terminal reports cannot be re-rejected (37.843682ms)
+✔ reject aliases retain typed attribution, do not award earnings, and return not-found accurately (65.424084ms)
+✔ invalid prices do not create malformed reports and zero current prices are preserved (99.781482ms)
+✔ personal deletion cascades only typed authored reports and clears reviewer links without harming colliding accounts (84.866195ms)
+✔ GTINs retain zeroes; only valid lengths/check digits gain equivalent aliases (1.019759ms)
+✔ unit barcode alone matches; supplier codes, input barcode, titles and case-only products never do (1.175716ms)
+✔ equivalent barcode collisions quarantine all matches instead of preferring exact strings (0.188466ms)
+✔ duplicate source records collapse and a rerun has zero changes (0.393832ms)
+✔ distinct case configurations coexist without selecting an arbitrary legacy default (4.560692ms)
+✔ same case code with different quantities is wholly quarantined (0.165816ms)
+✔ shared source case barcode, existing case owner and unit-code collisions are blocked (0.206725ms)
+✔ missing barcodes and invalid checksums never create incomplete packaging (0.156982ms)
+✔ nested saleable packs preserve the inner expression and do not multiply unit counts (0.835896ms)
+✔ existing valid values and prior case configurations are never overwritten (0.218866ms)
+✔ different source unit sizes and known database size conflicts are quarantined (0.15519ms)
+✔ source prices are excluded from proposed database writes and provenance (0.153706ms)
+✔ dry-run performs no writes; apply migrates additively, preserves inventory/prices and reruns as a no-op (1184.168055ms)
+{"code":"PRODUCT_MASTER_FAILED","message":"Database or plan changed since dry-run; create a fresh dry-run report","committed":false,"reportPath":"/tmp/paymi-packaging-tests-ynutgD/stale-apply.json"}
+✔ reviewed report becomes stale on catalog edits and application refuses before writing (156.695736ms)
+✔ database constraints reject duplicate canonical cases, invalid formats, empty sizes and zero quantities (17.599274ms)
+✔ unit, padded unit and each case scan return the same product plus the correct case configuration (295.008277ms)
+✔ legacy barcode collisions return 409 for scans, quick-add and expiry instead of selecting a product (50.623061ms)
+✔ quick-add recognizes existing cases and leaves products and stock unchanged (20.112482ms)
+✔ detail, catalog, shop inventory, expiry and pack options expose packaging without changing prices (314.006541ms)
+✔ ranked search includes every case and remains correct after legacy product refreshes (95.531049ms)
+✔ legacy writes cannot overwrite reviewed identity or cases; ordinary title edits remain available (169.156193ms)
+✔ scanning different cases adds to the existing product identity without multiplying inventory or quantity (243.129008ms)
+✔ anonymous promotions expose only current published wholesaler offers and cannot grant workspace access (790.665299ms)
+✔ release migrations upgrade the prior schema without replacing account IDs, passwords, ownership or tasks (114.60454ms)
+✔ logout durably revokes only that session and disconnects its socket; retries succeed (872.307901ms)
+✔ password recovery invalidates customer and admin tokens and prevents OTP reuse (992.044027ms)
+✔ legacy version-zero tokens remain valid until revocation, and bearer wins over cookie (15.648239ms)
+✔ an expired legacy trial does not limit the free release or spend saved points (109.305294ms)
+✔ default preview is read-only and identifies precisely the five missing tables (23.06093ms)
+✔ explicit apply is atomic, preserves business rows and unrelated ledger entries, and is idempotent (19.774303ms)
+✔ an exact previously created schema is recorded without executing DDL or changing its rows (15.944139ms)
+✔ partial schema and a disabled append-only trigger are rejected without guessing (17.434631ms)
+✔ unfinished records, checksum mismatch and missing ledger are refused (22.911128ms)
+✔ an injected DDL failure rolls back all five tables and the target ledger entry (13.801613ms)
+✔ concurrent applies serialize and produce one completed migration record (33.164789ms)
+✔ a lost COMMIT acknowledgement reports unknown until a fresh read-only check resolves it (21.97658ms)
+✔ connection failures and failures before COMMIT remain distinct from ambiguous commits (3.706157ms)
+✔ all security administration requires a real Admin; mutations require session-bound reauthentication and reasons (978.509856ms)
+✔ distributed quotas serialize across two application instances and survive Redis loss without resetting (106.316619ms)
+✔ failed distinct-record admissions remain denied on retry while previously admitted records remain usable (19.522209ms)
+✔ response budgets stop catalogue extraction before data leaves the server, then temporarily restrict sustained abuse (128.736449ms)
+✔ account and IP budgets remain independent; shared-IP overages never automatically suspend an account (120.01908ms)
+Request security verification failed
+✔ multipart uploads have their own quota before any handler runs and database outages fail closed (22.756084ms)
+✔ distributed concurrency leases expire and release without exceeding the configured capacity (41.926248ms)
+✔ manual block, immediate unblock, expiry, scope and expiring exceptions are enforced on real routes (288.513194ms)
+✔ admin review/notes, session revocation and audit integrity work without exposing event secrets (91.078675ms)
+✔ additive migration enforces append-only admin audit at the SQL boundary (21.580007ms)
+✔ production audit key cannot reuse JWT signing credentials (0.226716ms)
+✔ nested comparison and list responses enumerate actual product and supplier-price resources (0.161171ms)
+✔ public API requests enforce shared-IP budgets and restrictions without double charging authenticated requests (21.686265ms)
+✔ non-catalogue authenticated responses are size bounded before sending data (19.174296ms)
+✔ explicit credentials cannot authenticate as the previous cookie account (0.562654ms)
+✔ missing and known fallback signing secrets fail closed (0.261503ms)
+✔ production cookies require TLS and resist cross-site requests (0.420827ms)
+✔ retail directory spans shops while private team participants stay within the selected shop (1454.53399ms)
+✔ simultaneous and reverse employee DMs reuse one conversation; messages and socket replies survive reopening (419.583896ms)
+✔ forged identities, supplier/company targets, other shops and malformed DMs cannot bypass eligibility (462.830375ms)
+✔ stale participants and joined sockets lose read, typing and send access after membership revocation (256.778707ms)
+✔ additive migration scopes only unambiguous histories and preserves every message and participant (146.359547ms)
+✔ chiller, freezer and legacy freezer limits survive create, edit and reload; alerts use saved range (1929.198067ms)
+✔ both age record APIs accept either, both or neither product details; current records can clear fields (828.602366ms)
+✔ payouts persist, list, filter and keep their automatic creation timestamp on edits (231.810437ms)
+✔ additive age migration preserves existing rows and allows independent null fields (5.238708ms)
+✔ write-only shop employee creates a list and adds three cases in one request (1621.311498ms)
+✔ concurrent additions preserve the sum and do not create duplicate logical products (106.688425ms)
+✔ lists and employees remain current without the retired list-cache dependency (234.804035ms)
+✔ product search, detail, barcode and list prices load for the employee (204.969513ms)
+✔ employee access changes apply immediately and management cannot cross shops (828.953572ms)
+✔ summary preserves legacy admin-owned lists and distinguishes typed IDs and shop scopes (39.716705ms)
+✔ Dhamecha source loading does not parse or require Bestway datasets (11.563589ms)
+✔ money rejects absent, zero, negative, fractional-penny and malformed values without guessing (0.224205ms)
+✔ Bestway reads actual retail barcodes and rejects conflicting fields, supplier IDs and invalid GTINs (0.306271ms)
+✔ Bestway validates source product IDs independently of master barcodes (0.257186ms)
+✔ all four Bestway exports reuse exact checkpoint identity and reject missing/conflicting identities and price bases (7.859772ms)
+✔ Dhamecha preserves original, current, null promo and alternate raw values; duplicate rows collapse (0.341298ms)
+✔ missing quantities never infer case size; verified retail RRP can independently fill a missing value (0.143233ms)
+✔ Dhamecha requires both a source product ID and a nonblank product name, including for RRP (0.161114ms)
+✔ a single-supplier plan cannot write another supplier even when given mixed audit input (0.558635ms)
+✔ unknown/mismatched cases, ambiguous identities and different duplicate prices are quarantined (0.276419ms)
+✔ a legacy case alias on another product blocks a unit match and any RRP write (0.150244ms)
+✔ verified case configuration wins over legacy scalar size; unit-size conflicts are rejected (0.121049ms)
+✔ Bestway retains unit and case wholesale prices without creating promotional pricing (0.133917ms)
+✔ Bestway updates a verified existing unit price while retaining its identity, offers and independent case tiers (0.362465ms)
+✔ newer prices and existing manual promotions survive older imports (0.204674ms)
+✔ a verified unit price cannot be overwritten by a Dhamecha case price (0.094256ms)
+✔ JSONB key order does not cause duplicate updates; rerun is a no-op (0.247641ms)
+✔ RRP conflicts do not overwrite the master and existing valid RRP is preserved (0.117049ms)
+✔ selector respects expiry and explicit current source without inventing a discount for null promotions (0.12939ms)
+✔ case scanning selects the linked case total and never substitutes a different case or unit price (0.163996ms)
+✔ dry-run is read-only; reviewed apply migrates atomically, preserves existing IDs and stock, and reruns without writes (1691.121227ms)
+{"code":"SUPPLIER_IMPORT_FAILED","message":"Database or plan changed since dry-run; generate a fresh report","committed":false,"reportPath":"/tmp/paymi-supplier-test-kf1kfp/bad-apply.json"}
+✔ stale reviewed reports are rejected before any write (178.827001ms)
+✔ authenticated comparison exposes original/current Dhamecha and all Bestway case tiers (125.81796ms)
+✔ unit and case scanners resolve identity and select only the exact case price (147.365709ms)
+✔ manual supplier price edit clears imported-current selection and cannot be reverted by the older source (246.271596ms)
+{"code":"ERR_ASSERTION","message":"Guarded withdrawal failed; existing records preserved unless committed is true","committed":false}
+✔ legacy-alias repair withdraws only the unused newly imported row and refuses a stock change (317.040442ms)
+✔ employee saves -23 freezer and positive fridge readings; warm freezer alarms are saved, not rejected (2148.728449ms)
+✔ category suggestions combine existing catalog with shop-local saved names and never overwrite global taxonomy (136.672898ms)
+✔ product selector searches catalogue names/barcodes, filters categories, and excludes another shop private products (114.706734ms)
+✔ age-record lookups require current membership and feature permission; read-only users cannot save new categories (78.948183ms)
+✔ uploaded raster bytes are decoded and re-encoded; names and MIME cannot authorize active content (20.152928ms)
+✔ truncated images, decompression bombs, oversize files and documents in image fields are rejected (243.203858ms)
+✔ text documents require valid text and generated image paths reject traversal (0.741165ms)
+✔ multipart validation occurs before disk write and accepted filenames are random safe extensions (31.441838ms)
+✔ HTTPS configuration requires an Agent key and a trusted regional endpoint (1.958807ms)
+✔ copying the curl authorization value sends the Zoho scheme exactly once (3.191754ms)
+✔ HTTPS sends one authenticated request with tracking disabled and an abort signal (0.74189ms)
+✔ provider failures return safe diagnostics and never retry automatically (1.783916ms)
+✔ HTTP success requires documented acceptance and a bounded valid response (1.042438ms)
+✔ network and timeout errors discard private fetch messages and nested causes (0.346524ms)
+✔ all OTP mail uses HTTPS when selected, without SMTP credentials or silent fallback (2.81769ms)
+ℹ tests 396
+ℹ suites 16
+ℹ pass 395
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 138643.262465

@@ -1,0 +1,67 @@
+{
+  "environment": {
+    "node": "v24.21.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "measuredAt": "2026-11-25T02:08:03.606Z",
+  "reports": [
+    {
+      "name": "initial catalog import",
+      "products": 10000,
+      "elapsedMs": 997.5,
+      "page": {
+        "samples": 100,
+        "p50Ms": 8.895,
+        "p95Ms": 18.904
+      }
+    },
+    {
+      "name": "cached barcode lookup",
+      "samples": 1000,
+      "p50Ms": 0.018,
+      "p95Ms": 0.026
+    },
+    {
+      "name": "indexed title search",
+      "samples": 100,
+      "p50Ms": 0.733,
+      "p95Ms": 1.508
+    },
+    {
+      "name": "incremental 100-price update",
+      "samples": 10,
+      "p50Ms": 6.953,
+      "p95Ms": 17.42
+    },
+    {
+      "name": "storage",
+      "products": 10000,
+      "tombstones": 0,
+      "bytes": 15781888,
+      "databaseFileBytes": 15781888,
+      "bytesPerProduct": 1578,
+      "notes": "10,000 products, mostly 3 suppliers and 3 barcode aliases; host SQLite, WAL checkpointed."
+    },
+    {
+      "name": "database reopen and indexed first lookup",
+      "samples": 30,
+      "p50Ms": 0.185,
+      "p95Ms": 0.28
+    },
+    {
+      "name": "before: launch dependency simulation",
+      "samples": 5,
+      "p50Ms": 845.771,
+      "p95Ms": 846.197,
+      "notes": "Two simulated 120ms network gates plus prior 600ms splash; excludes native launch, JS parse and rendering. Actual slow links can be much longer."
+    },
+    {
+      "name": "after: launch dependency simulation",
+      "samples": 10,
+      "p50Ms": 126.676,
+      "p95Ms": 126.899,
+      "notes": "Local session/directory plus 120ms fade; no foreground network. Not a measured device startup."
+    }
+  ]
+}

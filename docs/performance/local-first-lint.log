@@ -1,0 +1,12 @@
+npm notice run paymi@1.0.0 lint
+npm notice run expo lint
+env: load .env
+env: export EXPO_PUBLIC_API_TIMEOUT EXPO_PUBLIC_ENV EXPO_PUBLIC_LOCAL_IP EXPO_PUBLIC_LOCAL_PORT EXPO_PUBLIC_PRIVACY_POLICY_URL EXPO_PUBLIC_PRODUCTION_URL
+npm notice run paymi@1.0.0 npx
+npm notice run 'eslint' /home/n1sh/Start_up/Paymi/paymi_v2/src --fix=false --cache=true --cache-location=/home/n1sh/Start_up/Paymi/paymi_v2/.expo/cache/eslint/
+
+/home/n1sh/Start_up/Paymi/paymi_v2/src/app/(app)/chat/[id].tsx
+  104:82  warning  React Hook useCallback has a missing dependency: 'displayedThread'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 1 problem (0 errors, 1 warning)
+

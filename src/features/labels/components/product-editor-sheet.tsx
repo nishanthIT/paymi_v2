@@ -139,7 +139,7 @@ export function ProductEditorSheet({
         </View>
 
         <LabelField
-          label="Name"
+          label="Product name"
           value={snap.displayName}
           onChangeText={(displayName) => setSnap({ displayName })}
           onBlur={() => touch('displayName')}
@@ -187,7 +187,7 @@ export function ProductEditorSheet({
         <View style={styles.pair}>
           <View style={styles.flex}>
             <LabelField
-              label="Price"
+              label="Selling price"
               value={item.priceText}
               onChangeText={(text) => onUpdate((current) => setPriceText(current, text))}
               onBlur={() => touch('price')}
@@ -200,6 +200,7 @@ export function ProductEditorSheet({
           <View style={styles.flex}>
             <LabelField
               label="RRP"
+              helper="Recommended retail price"
               value={item.rrpText}
               onChangeText={(text) => onUpdate((current) => setRrpText(current, text))}
               onBlur={() => touch('rrp')}
@@ -215,7 +216,7 @@ export function ProductEditorSheet({
         </Text>
 
         <LabelField
-          label="Was price"
+          label="Previous price"
           value={item.wasText}
           onChangeText={(wasText) => onUpdate((current) => ({ ...current, wasText }))}
           onBlur={() => touch('was')}
@@ -229,7 +230,7 @@ export function ProductEditorSheet({
         <View style={styles.pair}>
           <View style={styles.flex}>
             <LabelField
-              label="Quantity"
+              label="Items in offer"
               value={item.offerQuantityText}
               onChangeText={(text) =>
                 onUpdate((current) => ({ ...current, offerQuantityText: text.replace(/\D/g, '') }))
@@ -241,7 +242,7 @@ export function ProductEditorSheet({
           </View>
           <View style={styles.flex}>
             <LabelField
-              label="Offer total"
+              label="Total offer price"
               value={item.offerTotalText}
               onChangeText={(offerTotalText) => onUpdate((current) => ({ ...current, offerTotalText }))}
               onBlur={() => touch('offer')}

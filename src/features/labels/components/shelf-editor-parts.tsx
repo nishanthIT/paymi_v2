@@ -196,7 +196,7 @@ export function SheetSettingsCard({
           {used > 0 ? `Starting at label ${startAt} — ${used} already used` : 'Starting at label 1 — a fresh sheet'}
         </Text>
         <Pressable onPress={onStartAt} hitSlop={10} accessibilityRole="button">
-          <Text style={styles.link}>Start at</Text>
+          <Text style={styles.link}>First label</Text>
         </Pressable>
       </View>
       <View style={styles.settingsDivider} />

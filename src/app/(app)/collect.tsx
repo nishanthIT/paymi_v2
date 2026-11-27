@@ -11,7 +11,7 @@ import { useToast } from '@/components/ui/toast';
 import { BorderRadius, Colors, Shadows, Spacing, Typography } from '@/constants/theme';
 import { CollectDetailsSheet } from '@/features/collect/components/collect-details-sheet';
 import { CollectProductCard } from '@/features/collect/components/collect-product-card';
-import { collectionProducts, summarizeCollectionShops } from '@/features/collect/model';
+import { collectionCategory, collectionProducts, summarizeCollectionShops } from '@/features/collect/model';
 import { ShopSelector } from '@/features/collect/components/shop-selector';
 import {
   useChangeShop,
@@ -80,7 +80,7 @@ export default function CollectScreen() {
 
   const categories = useMemo(
     () =>
-      Array.from(new Set(shopProducts.map((p) => p.category).filter(Boolean))).sort() as string[],
+      Array.from(new Set(shopProducts.map((p) => collectionCategory(p.category)).filter(Boolean))).sort() as string[],
     [shopProducts],
   );
   const aisles = useMemo(

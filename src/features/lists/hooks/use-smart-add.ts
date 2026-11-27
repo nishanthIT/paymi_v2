@@ -14,6 +14,7 @@ export function usePackOptions(productId: string | null | undefined) {
     queryKey: listKeys.packOptions(productId ?? ''),
     queryFn: () => listApi.fetchPackOptions(productId!),
     enabled: !!productId,
+    networkMode: 'always',
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -24,6 +25,7 @@ export function usePriceTiers(productId: string | null | undefined) {
     queryKey: listKeys.priceTiers(productId ?? ''),
     queryFn: () => listApi.fetchPriceTiers(productId!),
     enabled: !!productId,
+    networkMode: 'always',
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -44,7 +46,7 @@ export interface AddOptions {
 
 /**
  * Smart add flow shared by the scanner and product search:
- * 1. checks the backend for an active bundle offer on the product,
+ * 1. checks current server bundle pricing only after the user chooses Add,
  * 2. if one exists, surfaces a prompt so the user chooses bundle vs single,
  * 3. otherwise adds normally. The check degrades gracefully offline.
  */
@@ -58,6 +60,7 @@ export function useSmartAdd(listId: string | undefined) {
 
   const claimBundle = useMutation({
     mutationKey: ['lists', 'claim-bundle'],
+    networkMode: 'always', retry: false,
     mutationFn: listApi.claimBundle,
     onSettled: (_data, _error, input) => {
       queryClient.invalidateQueries({ queryKey: listKeys.detail(input.listId) });
@@ -143,6 +146,7 @@ export function useSmartAdd(listId: string | undefined) {
         productAtShopId: check.productAtShopId,
         bundlePromotionId: offer.bundlePromotionId,
         quantity: Math.max(quantity, offer.buyQuantityRequired),
+        preview: { product, check, offer },
       },
       {
         onSuccess: () => {

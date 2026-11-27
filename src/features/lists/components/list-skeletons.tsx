@@ -62,7 +62,7 @@ export function ListCardsSkeleton({ count = 6 }: { count?: number }) {
     <View style={styles.stack} accessible accessibilityLabel="Loading lists">
       {Array.from({ length: count }, (_, i) => (
         <ShimmerCard key={i} style={styles.listCard}>
-          <Block width={48} height={48} radius={BorderRadius.md} />
+          <Block width={64} height={64} radius={BorderRadius.md} style={styles.productImage} />
           <View style={styles.listCardBody}>
             <View style={styles.line24}>
               <Block width={i % 2 ? '45%' : '60%'} height={14} />
@@ -85,17 +85,18 @@ export function ListProductRowsSkeleton({ count = 6 }: { count?: number }) {
     <View style={styles.stack} accessible accessibilityLabel="Loading products">
       {Array.from({ length: count }, (_, i) => (
         <ShimmerCard key={i} style={styles.productCard}>
-          <Block width={56} height={56} radius={BorderRadius.md} />
+          <Block width={48} height={48} radius={BorderRadius.md} />
           <View style={styles.productBody}>
             <View style={styles.line20}>
               <Block width={i % 2 ? '55%' : '75%'} height={12} />
             </View>
-            <View style={styles.line20}>
-              <Block width={56} height={12} />
+            <View style={styles.productPrice}>
+              <Block width={48} height={16} />
+              <Block width={110} height={12} />
             </View>
             <View style={styles.productControls}>
               <Block width={90} height={34} radius={BorderRadius.full} />
-              <Block width={18} height={18} radius={BorderRadius.full} style={styles.productUrgent} />
+              <Block width={18} height={18} radius={BorderRadius.full} />
               <Block width={16} height={16} radius={BorderRadius.full} style={styles.productRemove} />
             </View>
           </View>
@@ -168,29 +169,34 @@ const styles = StyleSheet.create({
   // Mirrors ListProductRow styles.
   productCard: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.sm,
     backgroundColor: Colors.light.backgroundCard,
-    borderRadius: BorderRadius.lg,
+    borderRadius: BorderRadius.md,
     borderWidth: 1,
     borderColor: Colors.light.border,
     padding: Spacing.sm,
-    ...Shadows.sm,
   },
   productBody: {
     flex: 1,
-    gap: 4,
+    minWidth: 0,
+    gap: 2,
+  },
+  productImage: {
+    alignSelf: 'center',
   },
   productControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 2,
+    justifyContent: 'space-between',
+    minHeight: 44,
   },
-  productUrgent: {
-    marginLeft: 'auto',
-    marginHorizontal: 6,
+  productPrice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   productRemove: {
-    marginHorizontal: 7,
+    marginHorizontal: 14,
   },
 });

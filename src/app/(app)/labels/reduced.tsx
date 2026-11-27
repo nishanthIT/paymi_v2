@@ -112,12 +112,12 @@ export default function ReducedStickerScreen() {
     const job = renderSticker(settings.design, content, { ...renderOptions, dateText: jobDate });
     const draft = labels.draft;
     setSetupOpen(false);
-    output.start({ title: 'Reduced sticker', pages: Array.from({ length: item.copies }, () => job) }, (outcome) => {
+    output.start({ title: 'Reduced price stickers', pages: Array.from({ length: item.copies }, () => job) }, (outcome) => {
       if (outcome === 'cancelled') return;
       library
         .recordJob({
           toolId: 'REDUCED_STICKER',
-          title: 'Reduced sticker',
+          title: 'Reduced price stickers',
           summary: draftSummary(draft).summary,
           output: 'roll',
           pages: [job],
@@ -135,7 +135,7 @@ export default function ReducedStickerScreen() {
 
   return (
     <LabelsScreen
-      title="Reduced sticker"
+      title="Reduced price stickers"
       right={
         <EditorMenu
           labels={labels}
@@ -193,7 +193,7 @@ export default function ReducedStickerScreen() {
 
         <View style={styles.fields}>
           <LabelField
-            label="Title"
+            label="Product name"
             value={settings.title}
             onChangeText={(title) => setSetting('title', title)}
             helper="REDUCED, CLEARANCE, anything you like"
@@ -220,7 +220,7 @@ export default function ReducedStickerScreen() {
           <View style={styles.pair}>
             <View style={styles.flex}>
               <LabelField
-                label="Price"
+                label="New price"
                 value={item?.priceText ?? ''}
                 onChangeText={(text) => update((i) => setPriceText(i, text))}
                 onBlur={() => setTouched((t) => ({ ...t, price: true }))}
@@ -231,7 +231,7 @@ export default function ReducedStickerScreen() {
             </View>
             <View style={styles.flex}>
               <LabelField
-                label="Was price"
+                label="Previous price"
                 value={item?.wasText ?? ''}
                 onChangeText={(wasText) => update((i) => ({ ...i, wasText }))}
                 onBlur={() => setTouched((t) => ({ ...t, was: true }))}

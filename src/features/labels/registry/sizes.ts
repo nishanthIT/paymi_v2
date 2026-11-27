@@ -30,7 +30,7 @@ export type LabelSizeId = keyof typeof LABEL_SIZES;
 /** Standard shelf-edge sheet: A4 portrait, 3 × 7 = 21 cells of 70 × 38 mm, no gutters. */
 export const STANDARD_SHELF_SHEET = {
   id: 'STANDARD_SHELF_21',
-  title: 'Standard shelf-edge 21',
+  title: 'A4 sheet · 21 labels',
   subtitle: 'A4 · 3 × 7 · 21 labels · 70 × 38 mm each',
   page: LABEL_SIZES.A4_PORTRAIT,
   cell: LABEL_SIZES.SEL_CELL,

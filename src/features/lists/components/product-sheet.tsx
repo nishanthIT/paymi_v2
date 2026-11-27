@@ -8,6 +8,7 @@ import { PrimaryButton } from '@/components/ui/primary-button';
 import { SizeBadge } from '@/components/ui/size-badge';
 import { BorderRadius, Colors, Spacing, Typography } from '@/constants/theme';
 import { formatSizeLabel } from '@/utils/pack-size';
+import { formatProductPrice, positivePrice } from '@/utils/price';
 
 import { usePackOptions, usePriceTiers } from '../hooks/use-smart-add';
 import type { PackOption, PriceTier, Product } from '../types';
@@ -34,16 +35,29 @@ export function ProductSheet({ product, visible, onClose, onAdd, inList }: Produ
   const [isUrgent, setIsUrgent] = useState(false);
   const [trackStock, setTrackStock] = useState(false);
   const [stockText, setStockText] = useState('');
+  const [packOptionsFor, setPackOptionsFor] = useState<string | null>(null);
+  const packOptionsOpen = visible && !!product && packOptionsFor === product.id;
 
-  const { data: packData } = usePackOptions(visible ? product?.id : null);
+  // Identity is enough to add. Fetch supplier/pack pricing only when the user
+  // explicitly opens these options, never as a side effect of scanning.
+  const packQuery = usePackOptions(packOptionsOpen ? product?.id : null);
+  const packData = packOptionsOpen ? packQuery.data : undefined;
   const packOptions = useMemo(
-    () => (packData?.hasOptions ? packData.options : []),
+    () => {
+      const options = (packData?.hasOptions ? packData.options : []).map(option => ({ ...option,
+        price: positivePrice(option.price), unitPrice: positivePrice(option.price) === null ? null : positivePrice(option.unitPrice) }));
+      const prices = options.flatMap(option => option.unitPrice === null ? [] : [option.unitPrice]);
+      const best = prices.length ? Math.min(...prices) : null;
+      return options.map(option => ({ ...option, isBestValue: option.unitPrice !== null && option.unitPrice === best }))
+        .sort((a, b) => (a.unitPrice ?? Infinity) - (b.unitPrice ?? Infinity));
+    },
     [packData],
   );
 
-  const { data: tierData } = usePriceTiers(visible ? product?.id : null);
+  const tierQuery = usePriceTiers(packOptionsOpen ? product?.id : null);
+  const tierData = packOptionsOpen ? tierQuery.data : undefined;
   const priceTiers = useMemo(
-    () => (tierData?.hasTiers ? tierData.tiers : []),
+    () => (tierData?.hasTiers ? tierData.tiers : []).filter(tier => positivePrice(tier.price) !== null && positivePrice(tier.unitPrice) !== null),
     [tierData],
   );
 
@@ -51,6 +65,7 @@ export function ProductSheet({ product, visible, onClose, onAdd, inList }: Produ
   const [previousResetKey, setPreviousResetKey] = useState(resetKey);
   if (previousResetKey !== resetKey) {
     setPreviousResetKey(resetKey);
+    setPackOptionsFor(null);
     if (visible) {
       setQuantity(1);
       setSelectedOptionId(null);
@@ -99,14 +114,16 @@ export function ProductSheet({ product, visible, onClose, onAdd, inList }: Produ
     }
   };
 
-  const displayPrice = selectedOption?.price ?? product.lowestPrice;
+  const displayPrice = selectedOption && !selectedOption.isCurrent ? positivePrice(selectedOption.price)
+    : positivePrice(selectedOption?.price) ?? positivePrice(tierData?.basePrice);
+  const cachedPriceAt = packData?.cachedAt || tierData?.cachedAt;
   // Tiers only apply to the scanned product, not a swapped pack variant.
   const tiersApply = !selectedOption || selectedOption.isCurrent;
   const activeTier = tiersApply
     ? priceTiers.find((t) => t.quantity === quantity) ?? null
     : null;
 
-  const singlePrice = tierData?.basePrice ?? (displayPrice != null ? Number(displayPrice) : null);
+  const singlePrice = positivePrice(tierData?.basePrice) ?? displayPrice;
   // Best value = lowest unit price among the packs that actually beat singles.
   const bestValueQuantity = priceTiers.reduce<PriceTier | null>((best, t) => {
     if (singlePrice != null && t.unitPrice >= singlePrice) return best;
@@ -137,16 +154,22 @@ export function ProductSheet({ product, visible, onClose, onAdd, inList }: Produ
             <Text style={styles.metaText}>{product.category}</Text>
           </View>
         )}
-        {product.availableInShops != null && (
-          <View style={styles.metaItem}>
-            <Ionicons name="storefront-outline" size={16} color={Colors.light.textSecondary} />
-            <Text style={styles.metaText}>
-              Available in {product.availableInShops}{' '}
-              {product.availableInShops === 1 ? 'shop' : 'shops'}
-            </Text>
-          </View>
-        )}
       </View>
+
+      {!packOptionsOpen && <Pressable accessibilityRole="button" accessibilityLabel="Pack options"
+        style={styles.packOptionsButton} onPress={() => setPackOptionsFor(product.id)}>
+        <Ionicons name="cube-outline" size={17} color={Colors.light.primary} />
+        <Text style={styles.packOptionsButtonText}>Pack options</Text>
+      </Pressable>}
+      {packOptionsOpen && (packQuery.isFetching || tierQuery.isFetching) && !packData && !tierData && (
+        <Text style={styles.packUnit}>Loading pack options…</Text>
+      )}
+      {packOptionsOpen && (packQuery.isError || tierQuery.isError) && (
+        <Text style={styles.packUnit}>Couldn’t load all pack options. You can still add this product.</Text>
+      )}
+      {packOptionsOpen && packData && tierData && packOptions.length < 2 && !priceTiers.length && (
+        <Text style={styles.packUnit}>No other pack options.</Text>
+      )}
 
       {packOptions.length > 1 && (
         <View style={styles.packSection}>
@@ -193,24 +216,24 @@ export function ProductSheet({ product, visible, onClose, onAdd, inList }: Produ
         </View>
       )}
 
+      {!!cachedPriceAt && <Text style={{ color: Colors.light.textSecondary, fontSize: 12 }}>Saved prices · {new Date(cachedPriceAt).toLocaleTimeString()}</Text>}
+
       {activeTier ? (
         <View style={styles.priceRow}>
           <Text style={styles.priceLabel}>Deal price × {activeTier.quantity}</Text>
           <View style={styles.dealPriceCol}>
-            <Text style={styles.price}>£{activeTier.price.toFixed(2)}</Text>
+            <Text style={styles.price}>{formatProductPrice(activeTier.price)}</Text>
             {activeTier.savings != null && activeTier.savings > 0 && (
               <Text style={styles.dealSavings}>Save £{activeTier.savings.toFixed(2)}</Text>
             )}
           </View>
         </View>
-      ) : (
-        displayPrice != null && (
-          <View style={styles.priceRow}>
-            <Text style={styles.priceLabel}>Best price</Text>
-            <Text style={styles.price}>£{Number(displayPrice).toFixed(2)}</Text>
-          </View>
-        )
-      )}
+      ) : displayPrice !== null ? (
+        <View style={styles.priceRow}>
+          <Text style={styles.priceLabel}>Best price</Text>
+          <Text style={styles.price}>{formatProductPrice(displayPrice)}</Text>
+        </View>
+      ) : null}
 
       <View style={styles.quantityRow}>
         <Text style={styles.quantityLabel}>Quantity</Text>
@@ -304,19 +327,19 @@ function PackOptionRow({
           <Text style={styles.packLabel} numberOfLines={1}>
             {option.sizeLabel ?? option.title}
           </Text>
-          {option.isBestValue && (
+          {option.isBestValue && positivePrice(option.price) !== null && positivePrice(option.unitPrice) !== null && (
             <View style={styles.bestValuePill}>
               <Ionicons name="star" size={9} color="#FFFFFF" />
               <Text style={styles.bestValueText}>Best value</Text>
             </View>
           )}
         </View>
-        {option.unitPrice != null && (
-          <Text style={styles.packUnit}>£{option.unitPrice.toFixed(2)} each</Text>
+        {positivePrice(option.unitPrice) !== null && (
+          <Text style={styles.packUnit}>{formatProductPrice(option.unitPrice)} each</Text>
         )}
       </View>
       <Text style={styles.packPrice}>
-        {option.price != null ? `£${option.price.toFixed(2)}` : '—'}
+        {formatProductPrice(option.price)}
       </Text>
     </Pressable>
   );
@@ -376,6 +399,8 @@ function TierRow({
 }
 
 const styles = StyleSheet.create({
+  packOptionsButton: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start' },
+  packOptionsButtonText: { color: Colors.light.primary, fontSize: 13, fontWeight: '600' },
   imageWrapper: {
     alignSelf: 'center',
     width: 140,

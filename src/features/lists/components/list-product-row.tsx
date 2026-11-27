@@ -3,11 +3,13 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProductImage } from '@/components/ui/product-image';
-import { BorderRadius, Colors, Shadows, Spacing, Typography } from '@/constants/theme';
+import { BorderRadius, Colors, Spacing, Typography } from '@/constants/theme';
 import { SizeBadge } from '@/components/ui/size-badge';
 import { formatSizeLabel } from '@/utils/pack-size';
+import { formatProductPrice, positivePrice } from '@/utils/price';
 
 import type { ListProduct } from '../types';
+import { listPriceLabel } from '../pricing-state';
 import { QuantityStepper } from './quantity-stepper';
 
 interface ListProductRowProps {
@@ -28,8 +30,16 @@ export const ListProductRow = React.memo(function ListProductRow({
   onOpenDetails,
   onPreviewImage,
 }: ListProductRowProps) {
-  const price = item.hasActiveOffer && item.offerPrice != null ? item.offerPrice : item.lowestPrice;
+  const price = (item.hasActiveOffer ? positivePrice(item.offerPrice) : null) ?? positivePrice(item.lowestPrice);
+  const originalPrice = positivePrice(item.originalPrice);
+  const priceLabel = listPriceLabel(item);
   const isPending = item.id.startsWith('optimistic-');
+  const shopName = item.shopName && item.shopName !== 'Unknown Shop' ? item.shopName : null;
+  const sizeLabel = formatSizeLabel({
+    title: item.productName,
+    packetSize: item.packetSize,
+    retailSize: item.retailSize,
+  });
 
   return (
     <View style={[styles.card, isPending && styles.cardPending]}>
@@ -42,7 +52,6 @@ export const ListProductRow = React.memo(function ListProductRow({
           accessibilityLabel={`Preview image of ${item.productName}`}
         />
       </View>
-
       <View style={styles.body}>
         <Pressable
           onPress={onOpenDetails}
@@ -51,20 +60,21 @@ export const ListProductRow = React.memo(function ListProductRow({
           accessibilityLabel={`View details for ${item.productName}`}
           style={({ pressed }) => [styles.productInfo, pressed && { opacity: 0.7 }]}
         >
-          <View style={styles.nameRow}>
-            <Text style={styles.name} numberOfLines={2}>
-              {item.productName}
-            </Text>
-            <SizeBadge
-              label={formatSizeLabel({
-                title: item.productName,
-                packetSize: item.packetSize,
-                retailSize: item.retailSize,
-              })}
-            />
-          </View>
-          {(item.isFreeItem || item.bundlePromotionId || item.isUrgent) && (
+          <Text style={styles.name} numberOfLines={2}>
+            {item.productName}
+          </Text>
+          {(sizeLabel || priceLabel !== null || shopName || item.isFreeItem || item.bundlePromotionId || item.isUrgent) && (
             <View style={styles.badgeRow}>
+              <SizeBadge label={sizeLabel} style={styles.sizeBadge} />
+              {(priceLabel !== null || !!shopName) && (
+                <Text style={styles.priceLine} numberOfLines={1}>
+                  {priceLabel !== null && <Text style={styles.price}>{priceLabel}</Text>}
+                  {!item.isFreeItem && item.hasActiveOffer && positivePrice(item.offerPrice) !== null && price !== null && originalPrice !== null && originalPrice > price && (
+                    <Text style={styles.originalPrice}>{' '}{formatProductPrice(originalPrice)}</Text>
+                  )}
+                  {!!shopName && <Text style={styles.shop}>{priceLabel !== null ? ' · ' : ''}{shopName}</Text>}
+                </Text>
+              )}
               {item.isUrgent && (
                 <View style={styles.urgentPill}>
                   <Ionicons name="alert-circle" size={10} color="#FFFFFF" />
@@ -86,19 +96,8 @@ export const ListProductRow = React.memo(function ListProductRow({
               ) : null}
             </View>
           )}
-          <View style={styles.priceRow}>
-            <Text style={styles.price}>£{price.toFixed(2)}</Text>
-            {item.hasActiveOffer && item.offerPrice != null && (
-              <Text style={styles.originalPrice}>£{item.originalPrice.toFixed(2)}</Text>
-            )}
-            {!!item.shopName && item.shopName !== 'Unknown Shop' && (
-              <Text style={styles.shop} numberOfLines={1}>
-                · {item.shopName}
-              </Text>
-            )}
-          </View>
         </Pressable>
-        <View style={styles.controls}>
+        <View style={[styles.controls, !onQuantityChange && !onToggleUrgent && !onRemove && styles.readOnlyControls]}>
           {onQuantityChange && !isPending ? <QuantityStepper
             value={item.quantity}
             onChange={onQuantityChange}
@@ -108,7 +107,9 @@ export const ListProductRow = React.memo(function ListProductRow({
             <Pressable
               onPress={onToggleUrgent}
               disabled={isPending}
-              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.isUrgent ? 'Remove urgent flag from' : 'Mark urgent:'} ${item.productName}`}
+              accessibilityState={{ disabled: isPending }}
               style={({ pressed }) => [styles.urgentButton, pressed && styles.removePressed]}
             >
               <Ionicons
@@ -121,7 +122,9 @@ export const ListProductRow = React.memo(function ListProductRow({
           {onRemove && <Pressable
             onPress={onRemove}
             disabled={isPending}
-            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${item.productName}`}
+            accessibilityState={{ disabled: isPending }}
             style={({ pressed }) => [styles.removeButton, pressed && styles.removePressed]}
           >
             <Ionicons name="trash-outline" size={16} color={Colors.light.textLight} />
@@ -135,21 +138,25 @@ export const ListProductRow = React.memo(function ListProductRow({
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.sm,
     backgroundColor: Colors.light.backgroundCard,
-    borderRadius: BorderRadius.lg,
+    borderRadius: BorderRadius.md,
     borderWidth: 1,
     borderColor: Colors.light.border,
     padding: Spacing.sm,
-    ...Shadows.sm,
   },
   cardPending: {
     opacity: 0.6,
   },
+  body: {
+    flex: 1,
+    minWidth: 0,
+  },
   imageWrapper: {
-    width: 56,
-    height: 56,
+    width: 64,
+    height: 64,
+    alignSelf: 'center',
     borderRadius: BorderRadius.md,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
@@ -162,32 +169,31 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  body: {
-    flex: 1,
-    gap: 4,
-  },
   productInfo: {
-    gap: 4,
+    minWidth: 0,
+    minHeight: 44,
+    justifyContent: 'center',
+    gap: 3,
   },
   name: {
     ...Typography.bodySmall,
+    fontSize: 15,
     fontWeight: '600',
     color: Colors.light.text,
     flexShrink: 1,
   },
-  nameRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
+  sizeBadge: {
+    maxWidth: '100%',
   },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     flexWrap: 'wrap',
+    rowGap: 3,
   },
   bundlePill: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
@@ -202,6 +208,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.success,
   },
   bundlePillText: {
+    flexShrink: 1,
     fontSize: 9,
     fontWeight: '800',
     color: '#FFFFFF',
@@ -223,10 +230,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
   },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  priceLine: {
+    flex: 1,
+    minWidth: 120,
+    ...Typography.bodySmall,
   },
   price: {
     ...Typography.bodySmall,
@@ -246,23 +253,27 @@ const styles = StyleSheet.create({
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: Spacing.sm,
     justifyContent: 'space-between',
-    marginTop: 2,
+    flexWrap: 'wrap',
+    minHeight: 44,
+  },
+  readOnlyControls: {
+    minHeight: 20,
   },
   removeButton: {
-    width: 30,
-    height: 30,
+    width: 44,
+    height: 44,
     borderRadius: BorderRadius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   urgentButton: {
-    width: 30,
-    height: 30,
+    width: 44,
+    height: 44,
     borderRadius: BorderRadius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 'auto',
   },
   removePressed: {
     backgroundColor: Colors.light.backgroundSecondary,

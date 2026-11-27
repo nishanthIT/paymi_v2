@@ -62,23 +62,23 @@ function filled(layoutId, fills) {
 
 // ---- Chooser (R03 + R02) ----
 const REFERENCE = [
-  ['M00', 'Custom', 'None of these - build your own. Add labels one at a time, any size, auto-arranged.', 0],
-  ['M01', '3 × 8 × 3 in', 'Three full-width shelf labels stacked', 3],
-  ['M02', '3 × 6 × 3 in', 'Three medium shelf labels stacked, centred', 3],
-  ['M03', '6 × 4 × 3 in', 'Two columns × three rows of compact labels', 6],
-  ['M04', 'Mixed shelf (8×3 + 6×3 + 4×3)', 'One of each shelf size, stacked', 3],
-  ['M05', '1 × 8×3 + 4 × 4×3', 'Hero shelf label on top, four compact labels in 2×2 below', 5],
-  ['M06', '6 × 7 × 7 cm (alcohol)', 'Two columns × three rows of square alcohol tags', 6],
-  ['M07', '4 × 7 × 7 cm + 1 × 6 × 3', 'Four square alcohol tags + one shelf label below', 5],
+  ['M00', 'Build your own sheet', 'Choose a size for each label. Labels are arranged automatically.', 0],
+  ['M01', '3 large labels', '8 × 3 in each · three labels stacked vertically', 3],
+  ['M02', '3 medium labels', '6 × 3 in each · three labels stacked vertically', 3],
+  ['M03', '6 small labels', '4 × 3 in each · two columns of three labels', 6],
+  ['M04', 'Large, medium & small', 'One 8 × 3 in, one 6 × 3 in and one 4 × 3 in label', 3],
+  ['M05', '1 large + 4 small labels', 'One 8 × 3 in label above four 4 × 3 in labels', 5],
+  ['M06', '6 square labels', '7 × 7 cm each · two columns of three drinks labels', 6],
+  ['M07', '4 square + 1 medium label', 'Four 7 × 7 cm drinks labels above one 6 × 3 in shelf label', 5],
 ];
 
 check('Chooser: Custom + seven fixed layouts in exact order, titles, descriptions and label counts', () => {
   assert.deepEqual(MIXED_LAYOUTS.map((l) => [l.id, l.title, l.description, l.cells.length]), REFERENCE);
   const route = readFileSync(new URL('../src/app/(app)/labels/mixed.tsx', import.meta.url), 'utf8');
-  assert.ok(route.includes("'Pick a sheet, then a layout. Each layout has cells of fixed sizes - fill them with any compatible template.'"), 'intro text');
-  assert.ok(route.includes('title="Mixed sheet"'));
+  assert.ok(route.includes("'Choose your paper size and layout, then pick a design and product for each label.'"), 'intro text');
+  assert.ok(route.includes('title="Mixed label sheets"'));
   const parts = readFileSync(new URL('../src/features/labels/components/mixed-parts.tsx', import.meta.url), 'utf8');
-  for (const s of ['Print sheet', 'labels</Text>', 'Tap to fill', 'Refresh preview', 'Generate PDF', 'Change']) assert.ok(parts.includes(s), s);
+  for (const s of ['Paper size', 'labels</Text>', 'Tap to fill', 'Refresh preview', 'Create PDF', 'Change']) assert.ok(parts.includes(s), s);
 });
 
 check('Every cell is its exact physical size, inside A4, with no overlaps', () => {
@@ -117,7 +117,7 @@ check('Captured editors: M02 = three "Shelf · 6 × 3 in"; M05 = "Shelf · 8 × 
   assert.deepEqual(cellSizes('M02').map((s) => SIZE_LABEL[s]), ['Shelf · 6 × 3 in', 'Shelf · 6 × 3 in', 'Shelf · 6 × 3 in']);
   assert.deepEqual(cellSizes('M05').map((s) => SIZE_LABEL[s]), ['Shelf · 8 × 3 in', ...Array(4).fill('Shelf · 4 × 3 in')]);
   const summary = MIXED_LAYOUTS.find((l) => l.id === 'M02');
-  assert.equal(`${summary.description} · A4 · portrait`, 'Three medium shelf labels stacked, centred · A4 · portrait');
+  assert.equal(`${summary.description} · A4 · portrait`, '6 × 3 in each · three labels stacked vertically · A4 · portrait');
 });
 
 check('Slot compatibility is exact physical size; Show all never admits another size', () => {

@@ -1,3 +1,5 @@
+import { positivePrice, formatProductPrice } from '@/utils/price';
+import { awaitingShop, listPriceLabel, collectionShopName } from '@/features/lists/pricing-state';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import React, { memo, useCallback, useState } from 'react';
@@ -20,11 +22,13 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { ProductImage } from '@/components/ui/product-image';
-import { BorderRadius, Colors, Shadows, Spacing, Typography } from '@/constants/theme';
+import { BorderRadius, Colors, Spacing, Typography } from '@/constants/theme';
 import { SizeBadge } from '@/components/ui/size-badge';
 import type { ListProduct } from '@/features/lists/types';
 import { formatMoneyTyping } from '@/features/shop-tools/format';
 import { formatSizeLabel } from '@/utils/pack-size';
+
+import { collectionCategory } from '../model';
 
 interface CollectProductCardProps {
   product: ListProduct;
@@ -36,15 +40,7 @@ interface CollectProductCardProps {
   onSubmitPrice: (product: ListProduct, reportedPrice: number) => Promise<void>;
 }
 
-function formatPrice(value: number | null | undefined) {
-  if (value == null || Number.isNaN(Number(value))) return null;
-  return `£${Number(value).toFixed(2)}`;
-}
-
-/**
- * Premium Collect Mode card: animated check-off, aisle guidance and an
- * inline wrong-price reporter.
- */
+/** Compact collection row with on-demand details and price reporting. */
 export const CollectProductCard = memo(function CollectProductCard({
   product,
   readOnly: requestedReadOnly = false,
@@ -93,10 +89,18 @@ export const CollectProductCard = memo(function CollectProductCard({
   }, [onSubmitPrice, priceValue, product]);
 
   const purchased = product.isPurchased;
-  const price = formatPrice(product.lowestPrice);
+  const amount = (product.hasActiveOffer ? positivePrice(product.offerPrice) : null) ?? positivePrice(product.lowestPrice);
+  const price = listPriceLabel(product);
   const originalPrice =
-    product.hasActiveOffer && product.originalPrice ? formatPrice(product.originalPrice) : null;
+    !product.isFreeItem && product.hasActiveOffer && amount !== null && (positivePrice(product.originalPrice) ?? 0) > amount ? formatProductPrice(product.originalPrice) : null;
   const aisle = product.aielNumber || product.locationCode;
+  const category = collectionCategory(product.category);
+  const sizeLabel = formatSizeLabel({
+    title: product.productName,
+    packetSize: product.packetSize,
+    retailSize: product.retailSize,
+  });
+  const hasMetadata = !!(sizeLabel || category || aisle || product.isUrgent || product.isFreeItem);
 
   return (
     <Animated.View style={[styles.card, purchased && styles.cardPurchased]}>
@@ -123,22 +127,14 @@ export const CollectProductCard = memo(function CollectProductCard({
           accessibilityRole="button"
           accessibilityLabel={`View details for ${product.productName}`}
         >
-          <View style={styles.nameRow}>
-            <Text
-              style={[styles.name, purchased && styles.nameCollected]}
-              numberOfLines={2}
-            >
-              {product.productName}
-            </Text>
-            <SizeBadge
-              label={formatSizeLabel({
-                title: product.productName,
-                packetSize: product.packetSize,
-                retailSize: product.retailSize,
-              })}
-            />
-          </View>
-          <View style={styles.metaRow}>
+          <Text
+            style={[styles.name, purchased && styles.nameCollected]}
+            numberOfLines={2}
+          >
+            {product.productName}
+          </Text>
+          {hasMetadata && <View style={styles.metaRow}>
+            <SizeBadge label={sizeLabel} style={styles.sizeBadge} />
             {product.isUrgent && (
               <View style={styles.urgentPill}>
                 <Ionicons name="alert-circle" size={10} color="#FFFFFF" />
@@ -151,47 +147,47 @@ export const CollectProductCard = memo(function CollectProductCard({
                 <Text style={styles.freePillText}>FREE</Text>
               </View>
             )}
-            {!!product.category && (
-              <View style={styles.metaPill}>
-                <Text style={styles.metaText} numberOfLines={1}>
-                  {product.category}
-                </Text>
-              </View>
-            )}
             {!!aisle && (
               <View style={[styles.metaPill, styles.aislePill]}>
                 <Ionicons name="location" size={11} color={Colors.light.primary} />
-                <Text style={[styles.metaText, styles.aisleText]}>Aisle {aisle}</Text>
+                <Text style={[styles.metaText, styles.aisleText]} numberOfLines={1}>Aisle {aisle}</Text>
               </View>
             )}
-          </View>
-          <View style={styles.priceRow}>
+            {!!category && <Text style={[styles.metaText, styles.category]} numberOfLines={1}>{category}</Text>}
+          </View>}
+          {(price !== null || !!product.shopName) && <View style={styles.priceRow}>
             {!!price && <Text style={styles.price}>{price}</Text>}
             {!!originalPrice && <Text style={styles.priceOriginal}>{originalPrice}</Text>}
             {!!product.shopName && (
               <Text style={styles.shopName} numberOfLines={1}>
-                · {product.shopName}
+                · {collectionShopName(product)}
               </Text>
             )}
-          </View>
+          </View>}
         </Pressable>
 
-        <Pressable onPress={handleToggle} disabled={readOnly} accessibilityRole="checkbox"
-          accessibilityLabel={`Collected ${product.productName}`} accessibilityState={{ checked: purchased, disabled: readOnly }} hitSlop={12} style={styles.checkTouch}>
-          <Animated.View
-            style={[styles.checkbox, purchased && styles.checkboxChecked, checkStyle]}
-          >
-            {purchased && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
-          </Animated.View>
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable onPress={handleToggle} disabled={readOnly} accessibilityRole="checkbox"
+            accessibilityLabel={`Collected ${product.productName}`} accessibilityState={{ checked: purchased, disabled: readOnly }} style={styles.checkTouch}>
+            <Animated.View
+              style={[styles.checkbox, purchased && styles.checkboxChecked, checkStyle]}
+            >
+              {purchased && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
+            </Animated.View>
+          </Pressable>
+          {!product.id.startsWith('optimistic-') && !awaitingShop(product) && !purchased && !priceOpen && !reported && (
+            <Pressable
+              style={({ pressed }) => [styles.reportTouch, pressed && styles.reportPressed]}
+              onPress={() => setPriceOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Report price for ${product.productName}`}
+              accessibilityHint="Opens the price correction form"
+            >
+              <Ionicons name="create-outline" size={19} color={Colors.light.textSecondary} />
+            </Pressable>
+          )}
+        </View>
       </View>
-
-      {!product.id.startsWith('optimistic-') && !purchased && !priceOpen && !reported && (
-        <Pressable style={styles.priceWrongLink} onPress={() => setPriceOpen(true)} hitSlop={6}>
-          <Ionicons name="pricetag-outline" size={13} color={Colors.light.textSecondary} />
-          <Text style={styles.priceWrongText}>Price wrong?</Text>
-        </Pressable>
-      )}
 
       {reported && (
         <Animated.View entering={ZoomIn.duration(250)} exiting={FadeOut} style={styles.reportedRow}>
@@ -216,6 +212,8 @@ export const CollectProductCard = memo(function CollectProductCard({
             />
           </View>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Submit price report"
             style={[styles.priceSubmit, (!priceValue || submitting) && styles.priceSubmitDisabled]}
             disabled={!priceValue || submitting}
             onPress={handleSubmitPrice}
@@ -227,7 +225,9 @@ export const CollectProductCard = memo(function CollectProductCard({
             )}
           </Pressable>
           <Pressable
-            hitSlop={8}
+            style={styles.reportTouch}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel price report"
             onPress={() => {
               setPriceOpen(false);
               setPriceValue('');
@@ -244,13 +244,12 @@ export const CollectProductCard = memo(function CollectProductCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.light.backgroundCard,
-    borderRadius: BorderRadius.lg,
+    borderRadius: BorderRadius.md,
     borderWidth: 1,
     borderColor: Colors.light.border,
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.sm,
+    marginHorizontal: Spacing.md,
+    marginBottom: Spacing.xs + 2,
     overflow: 'hidden',
-    ...Shadows.sm,
   },
   cardPurchased: {
     opacity: 0.55,
@@ -258,20 +257,20 @@ const styles = StyleSheet.create({
   body: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
-    padding: Spacing.md,
+    gap: Spacing.sm,
+    padding: Spacing.sm + 2,
   },
   imageWrap: {
-    width: 54,
-    height: 54,
+    width: 48,
+    height: 48,
     borderRadius: BorderRadius.md,
     backgroundColor: Colors.light.backgroundSecondary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   image: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
   },
   qtyBadge: {
     position: 'absolute',
@@ -290,27 +289,32 @@ const styles = StyleSheet.create({
   },
   info: {
     flex: 1,
-    gap: 4,
+    minWidth: 0,
+    gap: 3,
   },
   name: {
     ...Typography.bodyBold,
     fontSize: 15,
+    lineHeight: 20,
     color: Colors.light.text,
   },
   nameCollected: {
     textDecorationLine: 'line-through',
     color: Colors.light.textSecondary,
   },
-  nameRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-  },
   metaRow: {
     flexDirection: 'row',
     gap: 6,
     flexWrap: 'wrap',
+    alignItems: 'center',
+    rowGap: 3,
+  },
+  sizeBadge: {
+    maxWidth: '100%',
+  },
+  category: {
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   freePill: {
     flexDirection: 'row',
@@ -349,6 +353,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     maxWidth: 160,
+    flexShrink: 1,
   },
   aislePill: {
     backgroundColor: Colors.light.primaryLight,
@@ -356,6 +361,7 @@ const styles = StyleSheet.create({
   metaText: {
     ...Typography.caption,
     fontSize: 11,
+    flexShrink: 1,
     color: Colors.light.textSecondary,
   },
   aisleText: {
@@ -364,12 +370,15 @@ const styles = StyleSheet.create({
   },
   priceRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
+    rowGap: 0,
   },
   price: {
     ...Typography.bodyBold,
     fontSize: 15,
+    lineHeight: 20,
     color: Colors.light.primary,
   },
   priceOriginal: {
@@ -382,8 +391,16 @@ const styles = StyleSheet.create({
     color: Colors.light.textLight,
     flexShrink: 1,
   },
+  actions: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 44,
+  },
   checkTouch: {
-    padding: 2,
+    width: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   checkbox: {
     width: 28,
@@ -399,18 +416,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.success,
     borderColor: Colors.light.success,
   },
-  priceWrongLink: {
-    flexDirection: 'row',
+  reportTouch: {
+    width: 44,
+    minHeight: 44,
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: Spacing.md,
-    paddingBottom: Spacing.sm + 2,
-    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    borderRadius: BorderRadius.sm,
   },
-  priceWrongText: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    textDecorationLine: 'underline',
+  reportPressed: {
+    backgroundColor: Colors.light.backgroundSecondary,
   },
   reportedRow: {
     flexDirection: 'row',
@@ -456,7 +470,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.primary,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
-    height: 38,
+    minHeight: 44,
     minWidth: 76,
     alignItems: 'center',
     justifyContent: 'center',

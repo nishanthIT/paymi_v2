@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer } from 'expo-audio';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, useCameraPermissions, type BarcodeSettings } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
@@ -25,13 +25,20 @@ import { useAddProduct, useListDetails } from '@/features/lists/hooks/use-list-d
 import { useBarcodeLookup, useSubmitNewProduct } from '@/features/lists/hooks/use-product-search';
 import { useSmartAdd } from '@/features/lists/hooks/use-smart-add';
 import type { Product } from '@/features/lists/types';
+import { fetchProductPricing } from '@/features/lists/api';
 import { emitReportScan } from '@/features/price-reports/scan-bridge';
 import { emitWasteScan } from '@/features/waste/scan-bridge';
 import { emitLabelScan } from '@/features/labels/scan-bridge';
 import { emitExpiryScan } from '@/features/expiry/scan-bridge';
+import { ScanGate } from '@/features/scanner/scan-gate';
+import { scannerTimings, type ScannerTimingStage } from '@/features/scanner/performance';
+import { normalizeBarcode } from '@/features/products/barcode';
 
 const FRAME_SIZE = 260;
 const beepSource = require('@/assets/sounds/beep.wav');
+const BARCODE_SETTINGS: BarcodeSettings = {
+  barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39'],
+};
 
 /**
  * Barcode scanner. A scan locks further detections until the current one is
@@ -55,8 +62,8 @@ export default function ScannerScreen() {
   const smartAdd = useSmartAdd(listId ?? undefined);
   const { data: list } = useListDetails(listId ?? '');
 
-  const scanLock = useRef(false);
-  const lastBarcode = useRef<string | null>(null);
+  const scanGate = useRef(new ScanGate());
+  const detectionWindow = useRef<{ startedAt: number; stage: ScannerTimingStage } | null>(null);
   const [manualBarcode, setManualBarcode] = useState('');
   const [manualMode, setManualMode] = useState(false);
   const [isLookingUp, setIsLookingUp] = useState(false);
@@ -79,8 +86,12 @@ export default function ScannerScreen() {
     setProduct(null);
     setNotFoundBarcode(null);
     setIsLookingUp(false);
-    lastBarcode.current = null;
-    scanLock.current = false;
+    detectionWindow.current = { startedAt: performance.now(), stage: 'resume-to-event' };
+    scanGate.current.release();
+  }, []);
+
+  const handleCameraReady = useCallback(() => {
+    detectionWindow.current = { startedAt: performance.now(), stage: 'camera-ready-to-event' };
   }, []);
 
   // When the bundle prompt closes (added bundle / single / dismissed), resume scanning.
@@ -95,11 +106,15 @@ export default function ScannerScreen() {
   }, [smartAdd.bundlePrompt, resumeScanning]);
 
   const handleBarcodeScanned = useCallback(
-    async ({ data }: { data: string }) => {
-      if (scanLock.current || !data) return;
-      if (lastBarcode.current === data) return; // duplicate frame of same code
-      scanLock.current = true;
-      lastBarcode.current = data;
+    async ({ data: rawData, source = 'camera' }: { data: string; source?: 'camera' | 'manual' }) => {
+      // Canonical keys are internal. Keep the scanned spelling in labels and quick-add.
+      const data = typeof rawData === 'string' ? rawData.trim() : '';
+      if (!scanGate.current.acquire(normalizeBarcode(data))) return;
+      const detectedAt = performance.now();
+      if (source === 'camera' && detectionWindow.current) {
+        scannerTimings.record(detectionWindow.current.stage, detectedAt - detectionWindow.current.startedAt);
+      }
+      detectionWindow.current = null;
 
       try {
         player.seekTo(0);
@@ -114,9 +129,13 @@ export default function ScannerScreen() {
         return;
       }
 
-      setIsLookingUp(true);
       try {
-        const found = await lookupBarcode(data);
+        const found = await lookupBarcode(data, {
+          onRemoteStart: () => setIsLookingUp(true),
+        });
+        if (source === 'camera') {
+          scannerTimings.record('event-to-lookup-result', performance.now() - detectedAt);
+        }
         setIsLookingUp(false);
         if (found) {
           if (isReportIntent) {
@@ -131,12 +150,13 @@ export default function ScannerScreen() {
             return;
           }
           if (isWasteIntent) {
-            // Hand the product back to the waste form (stays mounted below).
+            // Only this explicit valuation flow needs RRP; list scans never wait for prices.
+            const priced = await fetchProductPricing(found);
             emitWasteScan({
               id: found.id,
               title: found.title,
               barcode: found.barcode,
-              price: found.rrp ?? found.lowestPrice ?? null,
+              price: priced.rrp ?? null,
             });
             router.back();
             return;
@@ -203,7 +223,7 @@ export default function ScannerScreen() {
         <TextField label="Product barcode" value={manualBarcode} onChangeText={setManualBarcode}
           autoCapitalize="none" autoCorrect={false} maxLength={64} />
         <PrimaryButton title="Look Up Product" loading={isLookingUp} disabled={!manualBarcode.trim()}
-          onPress={() => handleBarcodeScanned({ data: manualBarcode.trim() })} />
+          onPress={() => handleBarcodeScanned({ data: manualBarcode.trim(), source: 'manual' })} />
         <PrimaryButton title={permission?.granted ? "Use Camera" : permission?.canAskAgain ? "Allow Camera" : "Open Settings"}
           variant="ghost" onPress={() => {
             if (permission?.granted) { setManualMode(false); return; }
@@ -221,14 +241,12 @@ export default function ScannerScreen() {
       <CameraView
         style={StyleSheet.absoluteFill}
         facing="back"
-        onBarcodeScanned={
-          product || notFoundBarcode || isLookingUp || smartAdd.bundlePrompt
-            ? undefined
-            : handleBarcodeScanned
-        }
-        barcodeScannerSettings={{
-          barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39'],
-        }}
+        onCameraReady={handleCameraReady}
+        // Keep the native analyzer installed throughout the existing workflow.
+        // Removing this callback rebuilds the Android camera session and removes
+        // iOS barcode outputs. The synchronous gate already blocks extra scans.
+        onBarcodeScanned={handleBarcodeScanned}
+        barcodeScannerSettings={BARCODE_SETTINGS}
       />
 
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">

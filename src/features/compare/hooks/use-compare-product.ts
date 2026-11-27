@@ -16,8 +16,11 @@ export function useCompareProduct(productId: string | undefined) {
   const query = useQuery({
     queryKey: compareKeys.product(productId ?? ''),
     queryFn: () => fetchProductComparison(productId!),
+    networkMode: 'always',
     enabled: !!productId,
     staleTime: COMPARE_STALE_TIME,
+    refetchInterval: COMPARE_STALE_TIME,
+    refetchIntervalInBackground: false,
   });
 
   const options = useMemo<PurchaseOption[] | undefined>(() => {

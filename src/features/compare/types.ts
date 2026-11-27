@@ -32,12 +32,12 @@ export interface CompareShop {
   shopName: string;
   shopAddress: string | null;
   shopMobile: string | null;
-  price: number;
+  price: number | null;
   offerPrice: number | null;
   offerExpiryDate: string | null;
   hasActiveOffer: boolean;
   /** Selected by the backend, including imported supplier current prices. */
-  effectivePrice: number;
+  effectivePrice: number | null;
   priceTiers: CompareShopPriceTier[];
 }
 
@@ -63,6 +63,8 @@ export interface CompareBundle {
 }
 
 export interface CompareResponse {
+  /** Timestamp of the locally synchronized catalogue snapshot, when used. */
+  cachedAt?: number;
   success: boolean;
   product: CompareProduct;
   shops: CompareShop[];
@@ -95,7 +97,7 @@ export interface PurchaseOption {
   /** `packagePrice / unitsIncluded`. Used to rank options. */
   effectiveUnitPrice: number;
   /** Baseline single price at this same shop (for savings maths). */
-  baselineSingleAtShop: number;
+  baselineSingleAtShop: number | null;
   /** Positive when this option beats the shop's own single price. */
   savingsPerUnit: number;
   /** Live single-item offer at this shop. */

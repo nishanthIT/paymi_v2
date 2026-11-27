@@ -1,11 +1,17 @@
 import { Stack } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { useChatRealtime } from '@/features/chat/hooks/use-chats';
+import { View } from 'react-native';
+import { AccountSecurityNotice } from '@/features/security/account-security-notice';
+import { LocalListsBackground } from '@/features/lists/local/sync-status';
 
 export default function AppLayout() {
   // Includes deep-linked threads that never mount the tab navigator.
   useChatRealtime();
   return (
+    <View style={{ flex: 1 }}>
+    <LocalListsBackground />
+    <AccountSecurityNotice />
     <Stack
       screenOptions={{
         headerShown: false,
@@ -26,6 +32,7 @@ export default function AppLayout() {
       <Stack.Screen name="collect" />
       <Stack.Screen name="report-price" />
       <Stack.Screen name="supermarkets" options={{ title: 'My Supermarkets' }} />
+      <Stack.Screen name="cache-storage" />
       <Stack.Screen name="employees" />
       <Stack.Screen name="employee/[id]" />
       <Stack.Screen name="employee/list/[listId]" />
@@ -55,5 +62,6 @@ export default function AppLayout() {
       <Stack.Screen name="compare-products" />
       <Stack.Screen name="compare/[productId]" />
     </Stack>
+    </View>
   );
 }

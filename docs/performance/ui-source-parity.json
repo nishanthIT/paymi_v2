@@ -1,0 +1,6 @@
+{
+  "method": "Source parity only; runtime behavior separately covered by scanner handler tests. No device screenshot claim.",
+  "scanner_overlay_product_bundle_submission_sheets_and_styles_identical": true,
+  "root_navigation_identical": true,
+  "app_json_unchanged": true
+}

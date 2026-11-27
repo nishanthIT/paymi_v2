@@ -49,7 +49,7 @@ import { LABEL_SIZES, type LabelSizeId } from '@/features/labels/registry/sizes'
 import { buildMixedJob, entryIssues, packCustom, renderEntry, type MixedJob } from '@/features/labels/render/mixed-sheet';
 import { LabelTokens as T } from '@/features/labels/tokens';
 
-const INTRO = 'Pick a sheet, then a layout. Each layout has cells of fixed sizes - fill them with any compatible template.';
+const INTRO = 'Choose your paper size and layout, then pick a design and product for each label.';
 
 /** Mixed sheet (R03/R02 chooser → R23/R01 editor → inferred slot editor), one draft for all three. */
 export default function MixedSheetScreen() {
@@ -199,7 +199,7 @@ export default function MixedSheetScreen() {
     }
     setExportErrors(null);
     const draft = labels.draft;
-    const title = `Mixed sheet · ${layout?.title ?? ''}`;
+    const title = `Mixed label sheets · ${layout?.title ?? ''}`;
     output.start({ title, pages: job.pages }, (outcome) => {
       if (outcome === 'cancelled') return;
       library
@@ -239,7 +239,7 @@ export default function MixedSheetScreen() {
   // ---------- Chooser (R03 + R02) ----------
   if (view === 'chooser' || !layout) {
     return (
-      <LabelsScreen title="Mixed sheet">
+      <LabelsScreen title="Mixed label sheets">
         <ScrollView contentContainerStyle={styles.chooser}>
           <Text style={styles.intro}>{INTRO}</Text>
           <PrintSheetCard label={DEFAULT_MIXED_SHEET.label} onPress={() => setSheetOpen(true)} />
@@ -250,7 +250,7 @@ export default function MixedSheetScreen() {
         </ScrollView>
         <ChangeSheetSheet
           visible={sheetOpen}
-          title="Print sheet"
+          title="Paper size"
           body="Mixed layouts are set up for this sheet size."
           options={MIXED_SHEETS.map((s) => ({ id: s.id, title: s.label, subtitle: `${s.page.widthMm} × ${s.page.heightMm} mm` }))}
           selectedId={DEFAULT_MIXED_SHEET.id}
@@ -274,7 +274,7 @@ export default function MixedSheetScreen() {
   const customPages = custom ? packCustom(customBlocks).pages.length : 0;
 
   return (
-    <LabelsScreen title="Mixed sheet" onBack={() => setView('chooser')}>
+    <LabelsScreen title="Mixed label sheets" onBack={() => setView('chooser')}>
       <ScrollView contentContainerStyle={styles.editor}>
         <LayoutSummaryCard layout={layout} sheetLabel={DEFAULT_MIXED_SHEET.label} onChange={() => setView('chooser')} />
 

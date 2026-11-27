@@ -59,22 +59,22 @@ const product = (barcode, title, price, rrp = null) => {
 };
 
 // ---- Landing ----
-check('Landing: six tools in exact order/copy; runner route is a real editor; four tabs in order', () => {
+check('Landing: six tools in stable order with plain-language copy; runner route is a real editor; four tabs in order', () => {
   assert.deepEqual(
     LABEL_TOOLS.map((t) => [t.title, t.description]),
     [
-      ['SEL · Standard', 'Shelf edge label — name, price and barcode'],
-      ['SEL · Promo', 'Shelf edge label for an offer — yellow stock or printed'],
-      ['Reduced sticker', 'Markdown sticker that goes on the item itself'],
-      ['Shelf talker', 'Card that sticks out from the shelf edge'],
-      ['Shelf liner / Shelf runner', 'Long strip along the shelf edge — your message, no product'],
-      ['Mixed size label', 'Different sizes together on one page'],
+      ['Shelf price labels', 'Print product names, prices and barcodes for your shelves'],
+      ['Offer price labels', 'Highlight special prices and multi-buy offers on your shelves'],
+      ['Reduced price stickers', 'Print a lower price to stick directly on a product'],
+      ['Offer signs & posters', 'Create shelf signs and A4 posters for your offers'],
+      ['Shelf message strips', 'Print a message along the shelf edge, such as SALE'],
+      ['Mixed label sheets', 'Print different label sizes together on one sheet'],
     ],
   );
   assert.equal(src('app/(app)/labels/runner.tsx').includes('ToolPlaceholder'), false);
   assert.equal(src('app/(app)/labels/mixed.tsx').includes('ToolPlaceholder'), false);
   const tabs = src('features/labels/components/labels-tabs.tsx');
-  assert.ok(/'New'[\s\S]*'Recent'[\s\S]*'Saved'[\s\S]*'Community'/.test(tabs));
+  assert.ok(/'Create'[\s\S]*'Recent'[\s\S]*'Saved'[\s\S]*'Shared designs'/.test(tabs));
   const landing = src('app/(app)/labels/index.tsx');
   for (const tab of ['RecentTab', 'SavedTab', 'CommunityTab']) assert.ok(landing.includes(`<${tab}`), tab);
 });
@@ -172,7 +172,7 @@ check('Library keys are per shop + user and match the draft hook key', () => {
   assert.notEqual(a.jobs, b.jobs);
   assert.ok(draftStorageKey('7', 'shopA', 'MIXED').startsWith(a.draftPrefix));
   assert.equal(draftStorageKey('7', 'shopB', 'MIXED').startsWith(a.draftPrefix), false, 'another shop is out of scope');
-  assert.equal(draftStorageKey('7', 'shopA', 'MIXED'), 'labels.draft.v1.shopA.7.MIXED', 'unchanged Batch 2 key');
+  assert.equal(draftStorageKey('7', 'shopA', 'MIXED'), 'labels.draft.v2.shopA.7.MIXED', 'current storage version');
 });
 
 check('Saved: snapshot is deep-copied; rename, duplicate (independent) and delete', () => {
@@ -209,7 +209,7 @@ check('Recent jobs: immutable page snapshot, newest first, capped', () => {
 });
 
 check('Every tool and all 29 templates map to their editor route', () => {
-  assert.deepEqual(toolInfo('SEL_STANDARD'), { title: 'Shelf labels · Standard', pathname: '/(app)/labels/shelf', params: { mode: 'standard' } });
+  assert.deepEqual(toolInfo('SEL_STANDARD'), { title: 'Shelf price labels', pathname: '/(app)/labels/shelf', params: { mode: 'standard' } });
   assert.deepEqual(toolInfo('SEL_PROMO').params, { mode: 'promo' });
   assert.equal(toolInfo('REDUCED_STICKER').pathname, '/(app)/labels/reduced');
   assert.equal(toolInfo('MIXED').pathname, '/(app)/labels/mixed');
@@ -245,11 +245,11 @@ check('Draft summaries + previews for every tool use the real renderers at physi
   const t22 = { ...emptyDraft('TEMPLATE_T22'), items: [a, b], settings: { slots: [b.id, '', a.id] } };
   const t22p = texts(draftPreview(t22)).join('|');
   assert.ok(t22p.indexOf('£1.49') < t22p.indexOf('£1.25'), 'slot order kept');
-  assert.equal(draftSummary(t22).title, 'Simple Trio · A4');
+  assert.equal(draftSummary(t22).title, '3-product columns');
   let mixed = changeLayout(readMixedState({}), 'M02');
   mixed = addEntry(mixed, { ...newEntry('SHELF_6X3', 'T13'), itemId: a.id }, 1);
   const md = { ...emptyDraft('MIXED'), items: [a], settings: mixed };
-  assert.equal(draftSummary(md).summary, '3 × 6 × 3 in · 1 label · Coke');
+  assert.equal(draftSummary(md).summary, '3 medium labels · 1 label · Coke');
   assert.deepEqual([draftPreview(md).widthMm, draftPreview(md).heightMm], [210, 297]);
   const rd = { ...emptyDraft('RUNNER'), settings: { headline: 'SALE', support: 'UP TO 50% OFF' } };
   assert.equal(draftSummary(rd).summary, 'SALE · UP TO 50% OFF · 287 × 39 mm');
@@ -272,10 +272,10 @@ check('Reopening a saved draft restores products, owner price, slots and setting
   assert.equal(parseStoredDraft(JSON.stringify(saved.draft), 'SEL_PROMO'), null, 'a snapshot only opens in its own tool');
 });
 
-check('Community is an honest empty state: no fabricated templates, authors, likes or downloads; nothing published', () => {
+check('Shared designs is an honest empty state: no fabricated templates, authors, likes or downloads; nothing published', () => {
   const tabs = src('features/labels/components/library-tabs.tsx');
   const community = tabs.slice(tabs.indexOf('export function CommunityTab'), tabs.indexOf('const styles'));
-  assert.ok(community.includes('No community templates'));
+  assert.ok(community.includes('No shared designs yet'));
   assert.ok(community.includes('nothing is shared'));
   assert.equal(/fetch\(|api\.|likes|downloads|author/i.test(community), false);
   assert.equal(/publish|share\(/i.test(src('features/labels/hooks/use-label-library.ts')), false, 'library never uploads');

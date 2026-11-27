@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -7,6 +7,7 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import * as listApi from '../api';
 import { listKeys } from '../keys';
 import type { Product } from '../types';
+import type { LookupOptions } from '@/features/products/lookup-engine';
 
 const RECENT_SEARCHES_KEY = 'paymi.recent-searches.v1';
 const MAX_RECENT_SEARCHES = 10;
@@ -23,8 +24,11 @@ export function useProductSearch(rawQuery: string) {
   const result = useQuery({
     queryKey: listKeys.productSearch(query.toLowerCase()),
     queryFn: () => listApi.searchProducts(query),
+    networkMode: 'always', // Local identity results remain available while offline.
+    retry: false, // One bounded fallback; do not double a failed lookup's wait.
     enabled,
     staleTime: SEARCH_STALE_TIME,
+    gcTime: 10 * 60 * 1000,
     placeholderData: keepPreviousData,
   });
 
@@ -36,18 +40,11 @@ export function useProductSearch(rawQuery: string) {
   };
 }
 
-/** Imperative barcode lookup that reuses the query cache (scanner-friendly). */
+/** Dedicated bounded cache runs even offline; React Query must not pause local reads. */
 export function useBarcodeLookup() {
-  const queryClient = useQueryClient();
-
   return useCallback(
-    (barcode: string): Promise<Product | null> =>
-      queryClient.fetchQuery({
-        queryKey: listKeys.productBarcode(barcode),
-        queryFn: () => listApi.fetchProductByBarcode(barcode),
-        staleTime: 10 * 60 * 1000,
-      }),
-    [queryClient],
+    (barcode: string, options?: LookupOptions): Promise<Product | null> => listApi.fetchProductByBarcode(barcode, options),
+    [],
   );
 }
 

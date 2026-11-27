@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-11-23T04:14:58.336Z",
+  "environment": {
+    "runtime": "v24.21.0",
+    "platform": "linux",
+    "measurement": "Host Node SQLite; excludes JS/native bridge and network; not device startup certification"
+  },
+  "workload": {
+    "lists": 100,
+    "itemsPerList": 100,
+    "totalItems": 10000,
+    "samples": 100
+  },
+  "legacyQueryJson": {
+    "bytes": 3744021,
+    "wholeCacheParse": {
+      "p50Ms": 5.825,
+      "p95Ms": 7.341
+    }
+  },
+  "localDatabase": {
+    "bytes": 4976640,
+    "initialPopulationMs": 73.48,
+    "indexedDetailRead": {
+      "p50Ms": 0.242,
+      "p95Ms": 0.343
+    },
+    "durableMutation": {
+      "p50Ms": 0.286,
+      "p95Ms": 0.392
+    },
+    "pendingChangesRetained": 100
+  },
+  "queryPlan": [
+    "SEARCH list_items USING INDEX sqlite_autoindex_list_items_1 (scope=? AND list_id=?)"
+  ]
+}

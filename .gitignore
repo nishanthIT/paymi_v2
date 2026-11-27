@@ -45,6 +45,13 @@ example
 
 # Local release binaries and credential exports
 /release-artifacts/
+# Runtime catalog/list data belongs on the device, not in the application source.
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
 credentials.json
 
 # Local deployment credentials
