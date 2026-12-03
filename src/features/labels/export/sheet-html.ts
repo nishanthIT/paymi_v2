@@ -9,7 +9,7 @@ export function buildSheetHtml(pages: LabelComposition[]): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
     @page { size: ${w}mm ${h}mm; margin: 0; }
     html, body { margin: 0; padding: 0; }
-    .page { width: ${w}mm; height: ${h}mm; overflow: hidden; page-break-after: always; break-after: page; }
+    .page { width: ${w}mm; height: ${h}mm; overflow: hidden; page-break-inside: avoid; break-inside: avoid; page-break-after: always; break-after: page; }
     .page:last-child { page-break-after: auto; break-after: auto; }
   </style></head><body>${body}</body></html>`;
 }

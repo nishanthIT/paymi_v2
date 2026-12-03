@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { useToast } from '@/components/ui/toast';
@@ -26,12 +26,17 @@ export interface MenuItem {
 /** Ellipsis menu (inferred — the reference menus' contents aren't visible). */
 export function MenuSheet({ visible, title, items, onClose }: { visible: boolean; title?: string; items: MenuItem[]; onClose: () => void }) {
   const [armed, setArmed] = useState<string | null>(null);
+  const afterDismiss = useRef<(() => void) | null>(null);
   const close = () => {
     setArmed(null);
     onClose();
   };
   return (
-    <BottomSheet visible={visible} onClose={close} sheetStyle={styles.sheet}>
+    <BottomSheet visible={visible} onClose={close} onDismiss={() => {
+      const action = afterDismiss.current;
+      afterDismiss.current = null;
+      action?.();
+    }} sheetStyle={styles.sheet}>
       <View style={styles.content}>
         {!!title && <Text style={styles.title}>{title}</Text>}
         {items.map((item) => {
@@ -44,8 +49,12 @@ export function MenuSheet({ visible, title, items, onClose }: { visible: boolean
               disabled={item.disabled}
               onPress={() => {
                 if (danger && !isArmed) return setArmed(item.key);
+                if (afterDismiss.current) return;
+                // A recent-job reprint opens another sheet. iOS cannot present
+                // it while this modal is still dismissing. Keep web's click gesture.
+                if (Platform.OS !== 'web') afterDismiss.current = item.onPress;
                 close();
-                item.onPress();
+                if (Platform.OS === 'web') item.onPress();
               }}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               accessibilityRole="button"

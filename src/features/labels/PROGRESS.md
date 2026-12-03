@@ -704,3 +704,62 @@ Remaining dependencies (not claimed):
 - Shop timezone: none configured, so job dates use device local time.
 - `src/components/ui/bottom-sheet.tsx` has a pre-existing lint error
   (`setState` in effect) outside the Labels feature; left unchanged.
+
+## PDF export audit — 3 December 2026
+
+Checked every export entry point: standard/offer shelf labels, reduced roll
+stickers, all 29 template editors, mixed sheets, shelf runners, Recent reprint,
+and reopening Saved drafts. They use `export/output.ts` through
+`components/label-output.tsx`. The client did not identify a specific failing
+device or document, so the findings below are code/test defects, not a claim
+that the client's exact occurrence was reproduced.
+
+Problems found and corrected:
+
+| Location | Failure condition and correction |
+| --- | --- |
+| Native output chooser, Reduced → Save PDF, Recent → Print this PDF again | The next modal/print/share dialog could be requested while the previous sheet was still closing. Queue the action until dismissal; keep iOS Modal mounted until its native `onDismiss` event. Ignore repeated queued taps. |
+| Photo templates/posters, mixed sheets and reprints containing photos | Failed local image reads were silently ignored; `content://` and remote images were not embedded. Read/download each distinct photo once, embed verified PNG/JPEG/GIF/WebP data and remove only temporary downloads. Unreadable photos now stop export with recovery instructions instead of producing an incomplete PDF. |
+| Landscape posters T24–T29 and runners; other landscape jobs | The generated PDF's dimensions were not passed as orientation to the native print dialog. Pass landscape/portrait explicitly from the page dimensions. |
+| Android PDF generation, especially small roll stickers | Expo's native options use integer points; fractional millimetre conversions were truncated below the artwork dimensions. Round paper dimensions up, keeping the SVG artwork at its original size. Android paper gains less than one point (0.353 mm) per dimension. Device measurement remains outstanding. |
+| All web exports | Exceptions inside iframe loading/printing could leave the export promise pending. Reject failures, verify photos, apply a load timeout and remove the hidden frame after failure/printing. Set the document title for Save as PDF. |
+| All native Save/share actions | Unavailable sharing silently switched to printing. Report a clear error and let the user explicitly choose Print. |
+
+Also validate consistent positive page sizes, prevent page fragmentation and
+escape quotes in SVG attribute values (including photo URIs).
+
+Validation for this audit:
+
+- **22 regression tests** pass: Android/iOS PDF options, landscape orientation,
+  local/provider/remote photos and failures, sharing availability, cancellation,
+  invalid page sizes, URI escaping, browser cleanup and native chooser timing.
+  Run `node --import ./scripts/register-ts-hook.mjs --test --test-isolation=none
+  tests/label-output.test.mjs tests/label-output-dialog.test.mjs` (one line).
+- **57 real Chromium PDF jobs** pass: four shelf designs with overflow; all
+  four sticker sizes × three designs; T01–T29; text-only and serialized reprint
+  posters; M00–M07 mixed sheets; both runner heights with overflow. Checks cover
+  page count, physical page dimensions, expected text/prices and embedded
+  photos. Reviewed rendered landscape, 30 × 50 mm and mixed-sheet samples.
+  Run `node --import ./scripts/register-ts-hook.mjs scripts/check-label-pdfs.mjs`
+  with Chromium and mutool installed. M03's initial price assertion was
+  corrected because its Circle Badge design intentionally omits price; its
+  targeted rerun passed without changing the renderer.
+- **37 browser paths** pass: 34 editor routes, roll and landscape Recent
+  reprints (identical output HTML), and Saved → open runner → Create PDF
+  (content and copies retained). The browser print call was captured; OS
+  dialogs were not exercised. Run `tests/browser/labels-export.e2e.mjs` through
+  the TypeScript hook against local Metro with `EXPO_NO_DOTENV=1` and
+  `EXPO_PUBLIC_ENV=LOCAL`; set `PAYMI_PLAYWRIGHT_MODULE` if needed. All API
+  responses are synthetic and external browser requests are blocked.
+- Existing Labels batches 3–8: **108 checks** pass. Batch 2 needs live account
+  credentials and was not run; Batch 9's independent barcode decoder was not
+  rerun in this audit.
+- TypeScript passes. Repository lint has zero errors and one existing chat
+  hook dependency warning. Android production JavaScript/Hermes export passes.
+
+Results and three sample PDFs are in
+[`docs/release/evidence/labels-pdf-2026-12-03`](../../../docs/release/evidence/labels-pdf-2026-12-03/validation.json).
+No native device was connected: Android/iOS print/share presentation and
+physical printing still need a release-candidate smoke test. No signed AAB
+was built and no store submission was made. These changes must be included
+in the next build, together with the P branding correction.

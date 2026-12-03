@@ -19,6 +19,7 @@ export function useLabelOutput() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const afterDismiss = useRef<(() => void) | null>(null);
 
   const run = async ({ job, onResult }: Pending, route: OutputRoute) => {
     if (busyRef.current) return;
@@ -31,22 +32,34 @@ export function useLabelOutput() {
       showToast(msg.text, msg.type);
       onResult?.(status);
     } catch (e: any) {
-      showToast(e?.message ? `Couldn’t print: ${e.message}` : 'Couldn’t print', 'error');
+      showToast(e?.message ? `Couldn’t export labels: ${e.message}` : 'Couldn’t export labels', 'error');
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
   };
 
+  const choose = (route: OutputRoute) => {
+    if (!pending || busyRef.current || afterDismiss.current) return;
+    const selected = pending;
+    afterDismiss.current = () => { void run(selected, route); };
+    setPending(null);
+  };
+  const dismissed = () => {
+    const action = afterDismiss.current;
+    afterDismiss.current = null;
+    action?.();
+  };
+
   const start = (job: OutputJob, onResult?: (status: OutputStatus) => void) => {
-    if (busyRef.current) return;
+    if (busyRef.current || afterDismiss.current) return;
     if (!canShareFiles()) run({ job, onResult }, 'print');
     else setPending({ job, onResult });
   };
 
   const first = pending?.job.pages[0];
   const sheet = (
-    <BottomSheet visible={!!pending} onClose={() => setPending(null)} sheetStyle={styles.sheet}>
+    <BottomSheet visible={!!pending} onClose={() => setPending(null)} onDismiss={dismissed} sheetStyle={styles.sheet}>
       <View style={styles.content}>
         <Text style={styles.title}>{pending?.job.title}</Text>
         {first && (
@@ -55,14 +68,14 @@ export function useLabelOutput() {
             100%, never fitted to the paper
           </Text>
         )}
-        <Pressable onPress={() => pending && run(pending, 'print')} style={({ pressed }) => [styles.option, pressed && styles.pressed]} accessibilityRole="button">
+        <Pressable onPress={() => choose('print')} style={({ pressed }) => [styles.option, pressed && styles.pressed]} accessibilityRole="button">
           <MaterialCommunityIcons name="printer-outline" size={24} color={T.text} />
           <View style={styles.flex}>
             <Text style={styles.optionTitle}>Print</Text>
             <Text style={styles.optionBody}>{Platform.OS === 'ios' ? 'AirPrint and printer apps' : 'Android print services'}</Text>
           </View>
         </Pressable>
-        <Pressable onPress={() => pending && run(pending, 'share')} style={({ pressed }) => [styles.option, pressed && styles.pressed]} accessibilityRole="button">
+        <Pressable onPress={() => choose('share')} style={({ pressed }) => [styles.option, pressed && styles.pressed]} accessibilityRole="button">
           <MaterialCommunityIcons name="file-pdf-box" size={24} color={T.text} />
           <View style={styles.flex}>
             <Text style={styles.optionTitle}>Save or share PDF</Text>

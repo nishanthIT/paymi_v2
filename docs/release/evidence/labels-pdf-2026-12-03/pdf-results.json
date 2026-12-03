@@ -1,0 +1,579 @@
+{
+  "engine": "Chromium (not a native-device test)",
+  "results": [
+    {
+      "name": "shelf-standard",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "shelf-tobacco",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "shelf-full_yellow",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "shelf-half_yellow",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-50x30-reduced",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        142.080002,
+        84.959999
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-50x30-was_now",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        142.080002,
+        84.959999
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-50x30-price",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        142.080002,
+        84.959999
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-50x25-reduced",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        142.080002,
+        71.040001
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-50x25-was_now",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        142.080002,
+        71.040001
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-50x25-price",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        142.080002,
+        71.040001
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-40x30-reduced",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        113.040001,
+        84.959999
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-40x30-was_now",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        113.040001,
+        84.959999
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-40x30-price",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        113.040001,
+        84.959999
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-30x50-reduced",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        84.959999,
+        142.080002
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-30x50-was_now",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        84.959999,
+        142.080002
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "roll-30x50-price",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        84.959999,
+        142.080002
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T01-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T02-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T03-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T04-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T05-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T06-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T07-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T08-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T09-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T10-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T11-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T12-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T13-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T14-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T15-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T16-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T17-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T18-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T19-photo",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "T20-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T21-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T22-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T23-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T24-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T25-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T26-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T27-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T28-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "T29-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": true
+    },
+    {
+      "name": "poster-no-photo",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "recent-poster-reprint",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "mixed-M00",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "mixed-M01",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "mixed-M02",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "mixed-M03",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "mixed-M04",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "mixed-M05",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "mixed-M06",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "mixed-M07",
+      "passed": true,
+      "pages": 1,
+      "pagePoints": [
+        594.95996,
+        841.91998
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "runner-30-overflow",
+      "passed": true,
+      "pages": 2,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": false
+    },
+    {
+      "name": "runner-39-overflow",
+      "passed": true,
+      "pages": 3,
+      "pagePoints": [
+        841.91998,
+        594.95996
+      ],
+      "hasImages": false
+    }
+  ],
+  "notes": [
+    "56 initial PDF checks passed. The M03 assertion was corrected: its Circle Badge design intentionally omits price. M03 then passed on a targeted rerun; no app change was needed.",
+    "Synthetic products and embedded test PNGs only. Chromium PDFs do not verify Android/iOS native printing or physical printers."
+  ]
+}

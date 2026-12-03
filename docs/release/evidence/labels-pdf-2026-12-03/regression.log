@@ -1,0 +1,30 @@
+✔ native Save PDF waits for modal dismissal, prevents duplicate taps, then reports the result (59.544936ms)
+✔ closing the export chooser does not start a print or PDF job (14.713408ms)
+✔ web export keeps the initiating click and does not wait for a native sheet (11.431163ms)
+✔ A4 portrait: Android paper cannot truncate the physical artwork (14.737719ms)
+✔ A4 landscape: Android paper cannot truncate the physical artwork (8.345968ms)
+✔ 50 x 30 roll: Android paper cannot truncate the physical artwork (7.800891ms)
+✔ 50 x 25 roll: Android paper cannot truncate the physical artwork (8.170682ms)
+✔ 40 x 30 roll: Android paper cannot truncate the physical artwork (6.908506ms)
+✔ 30 x 50 roll: Android paper cannot truncate the physical artwork (8.384563ms)
+✔ iOS keeps fractional paper sizes and zero margins (5.425933ms)
+✔ landscape posters and shelf runners open the print dialog in landscape (5.575678ms)
+✔ Android picked content:// photos are embedded, once per repeated photo (5.747105ms)
+✔ unreadable saved/local photos stop export instead of silently creating an incomplete PDF (9.72273ms)
+✔ remote photos are embedded once before native rendering and temporary downloads are removed (5.526754ms)
+✔ failed photo downloads stop export with a recoverable error (5.595534ms)
+✔ Save/share never silently switches to printing when sharing is unavailable (5.260767ms)
+✔ a cancelled print is not reported as successful (5.354268ms)
+✔ mixed physical page sizes fail explicitly rather than clipping later pages (5.4399ms)
+✔ photo URIs with quotes remain a single escaped SVG attribute (0.163038ms)
+✔ web print failures reject the job and remove its hidden iframe so the user can retry (7.003746ms)
+✔ web missing photos reject export instead of reporting an incomplete PDF as successful (13.974592ms)
+✔ web labels print their own document, set the PDF title, and clean up after printing (10.391943ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 661.633262

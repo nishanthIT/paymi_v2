@@ -4,7 +4,7 @@
  */
 import type { CompositionNode, LabelComposition } from '../renderer-contract';
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const FONT = 'Arial, Helvetica, sans-serif';
 
 function anchorX(n: { xMm: number; wMm: number; align?: string }) {

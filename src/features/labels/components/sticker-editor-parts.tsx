@@ -1,6 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -383,8 +383,13 @@ export function PrinterSetupSheet({
   onPdf: () => void;
   onClose: () => void;
 }) {
+  const exportAfterDismiss = useRef<(() => void) | null>(null);
   return (
-    <BottomSheet visible={visible} onClose={onClose} scrollable sheetStyle={styles.sheet}>
+    <BottomSheet visible={visible} onClose={onClose} onDismiss={() => {
+      const action = exportAfterDismiss.current;
+      exportAfterDismiss.current = null;
+      action?.();
+    }} scrollable sheetStyle={styles.sheet}>
       <View style={styles.sheetContent}>
         <Text style={styles.sheetTitle}>Label printer</Text>
         <Text style={styles.sheetBody}>
@@ -395,7 +400,12 @@ export function PrinterSetupSheet({
         <CapabilityList />
         <Pressable
           disabled={!canPrint || busy}
-          onPress={onPdf}
+          onPress={() => {
+            if (exportAfterDismiss.current) return;
+            if (Platform.OS === 'web') return onPdf();
+            exportAfterDismiss.current = onPdf;
+            onClose();
+          }}
           style={[styles.primary, (!canPrint || busy) && styles.primaryDisabled]}
           accessibilityRole="button"
         >

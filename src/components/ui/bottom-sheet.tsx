@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -27,6 +27,8 @@ import { BorderRadius, Colors, Spacing } from '@/constants/theme';
 interface BottomSheetProps {
   visible: boolean;
   onClose: () => void;
+  /** Runs after the sheet's modal has closed, before presenting another native dialog. */
+  onDismiss?: () => void;
   children: React.ReactNode;
   /** Avoid keyboard (for sheets containing inputs). */
   keyboardAware?: boolean;
@@ -49,12 +51,21 @@ const CLOSE_DURATION = 180;
 export function BottomSheet({
   visible,
   onClose,
+  onDismiss,
   children,
   keyboardAware,
   scrollable,
   sheetStyle,
 }: BottomSheetProps) {
   const [mounted, setMounted] = useState(visible);
+  const wasMounted = useRef(mounted);
+  useEffect(() => {
+    const closed = wasMounted.current && !mounted;
+    wasMounted.current = mounted;
+    // iOS reports native dismissal through Modal.onDismiss. On Android/web,
+    // this effect runs after the render that removed the modal.
+    if (closed && Platform.OS !== 'ios') onDismiss?.();
+  }, [mounted, onDismiss]);
   const translateY = useSharedValue(600);
   const backdrop = useSharedValue(0);
 
@@ -118,7 +129,8 @@ export function BottomSheet({
     };
   }, [keyboardAware, mounted]);
 
-  if (!mounted) return null;
+  // Keep the iOS Modal component alive until it reports native dismissal.
+  if (!mounted && !(Platform.OS === 'ios' && onDismiss)) return null;
 
   // Edge-to-edge Android doesn't resize the modal window, so lift the sheet manually.
   const androidKeyboardPad = Platform.OS === 'android' ? keyboardHeight : 0;
@@ -166,7 +178,7 @@ export function BottomSheet({
   );
 
   return (
-    <Modal transparent statusBarTranslucent visible onRequestClose={onClose} animationType="none">
+    <Modal transparent statusBarTranslucent visible={mounted} onRequestClose={onClose} onDismiss={Platform.OS === 'ios' ? onDismiss : undefined} animationType="none">
       <View style={styles.container}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />

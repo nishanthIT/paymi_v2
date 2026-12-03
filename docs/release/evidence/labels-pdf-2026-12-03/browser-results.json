@@ -1,0 +1,159 @@
+{
+  "engine": "Chromium mobile viewport, Expo web, synthetic API and local storage fixtures",
+  "results": [
+    {
+      "path": "/labels/shelf?mode=standard",
+      "passed": true
+    },
+    {
+      "path": "/labels/shelf?mode=promo",
+      "passed": true
+    },
+    {
+      "path": "/labels/reduced",
+      "passed": true
+    },
+    {
+      "path": "/labels/mixed",
+      "passed": true
+    },
+    {
+      "path": "/labels/runner",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T01",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T02",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T03",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T04",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T05",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T06",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T07",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T08",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T09",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T10",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T11",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T12",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T13",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T14",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T15",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T16",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T17",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T18",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T19",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T20",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T21",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T22",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T23",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T24",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T25",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T26",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T27",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T28",
+      "passed": true
+    },
+    {
+      "path": "/labels/template/T29",
+      "passed": true
+    },
+    {
+      "path": "Recent → Print this PDF again (reduced)",
+      "passed": true
+    },
+    {
+      "path": "Recent → Print this PDF again (T29)",
+      "passed": true
+    },
+    {
+      "path": "Saved → Open runner → Create PDF",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "notes": [
+    "All 34 editor routes passed in the main run. Recent roll and sheet reprints passed in a targeted follow-up; output HTML matched the original exactly. Saved runner reopening/export passed in a final targeted run.",
+    "Test selectors were corrected to use the existing mixed-layout chooser and Print this PDF again menu label. Saved runner text assertions account for SVG line wrapping. No app changes were required for these test corrections.",
+    "The browser print method was intercepted to capture the document. No native share/print dialog or physical printer was used."
+  ]
+}

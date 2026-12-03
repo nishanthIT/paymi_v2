@@ -8,7 +8,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { Colors } from '@/constants/theme';
 import { markUsableStartup } from '@/features/scanner/startup-performance';
 
 interface AnimatedSplashProps {
@@ -80,10 +79,11 @@ const styles = StyleSheet.create({
     zIndex: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.light.background,
+    // Match expo-splash-screen in app.json and the store icon's dark background.
+    backgroundColor: '#1C1D1E',
   },
   logo: {
-    width: 180,
-    height: 180,
+    width: 200,
+    height: 200,
   },
 });

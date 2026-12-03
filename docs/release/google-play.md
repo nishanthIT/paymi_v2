@@ -1,5 +1,27 @@
 # Google Play submission pack — DRAFT / BLOCKED
 
+## Branding mismatch correction — 3 December 2026
+
+The rejection screenshot shows the gold P store icon against an installed price-tag icon. The cause was `android.adaptiveIcon.foregroundImage`, which overrides the top-level P icon on modern Android. The adaptive foreground, themed-icon mask and native/animated splash image still contained the old linked price tags. The configured display name remains `Paymi`; the package remains `com.n1sh.paymi`.
+
+All active identity images now derive from the original gold P artwork preserved at `assets/brand/paymi-original-icon.png`. The launcher and both splash layers use its charcoal background (`#1C1D1E`), including dark mode. The icon is now square at 1024×1024 without stretching the artwork; the favicon is 48×48. Run `npm run branding:generate` to regenerate the assets. The former placeholder generator was replaced so it cannot silently restore a different logo.
+
+[View the branding preview](evidence/branding-2026-12-03/preview.png). This is an asset preview, not an installed-device screenshot.
+
+Validation completed for this change:
+
+- TypeScript check and lint of the changed component/generator passed.
+- Android and iOS prebuilds completed in an isolated temporary project, without changing native folders in this repository.
+- Generated Android manifest/resources use `Paymi`, P launcher/round/themed images, and matching light/dark splash resources; iOS generated the P app icon and light/dark launch assets.
+- The themed P fits within Android's central 66dp safe circle, and retains transparent pixels around the mark.
+- Production-mode Android JavaScript/Hermes export completed, including the new bundled artwork.
+
+A signed release build, device cold-start check and Play submission have **not** been performed for this change. The next step is to build a new AAB with `eas build --platform android --profile production`. The existing production profile uses remote version codes and `autoIncrement`; verify the resulting code is higher than every previously uploaded code. An OTA update or re-uploading the rejected binary will not replace native launcher/splash resources.
+
+Install the new candidate and check its launcher icon/name, themed icon and cold start in light/dark mode. Keep the store listing's P artwork, check localized/custom listings (the rejection references en-GB), and replace/deactivate non-compliant bundles on affected release tracks before sending the corrected release for review. Google recommends [fixing and resubmitting rejected apps](https://support.google.com/googleplay/android-developer/answer/15191715?hl=en) and [updating affected tracks](https://support.google.com/googleplay/android-developer/answer/2477981?hl=en). [Appeals](https://support.google.com/googleplay/android-developer/answer/9899142?hl=en) are appropriate when the enforcement decision was mistaken; the supplied evidence shows a real mismatch to correct.
+
+The historical release notes and other readiness requirements below are separate from this branding correction.
+
 > **13 October update:** [moderation-refinement.md](moderation-refinement.md) and [current validation](evidence/moderation-validation.json) supersede older acceptance, report-visibility, candidate/build and test statements below. Owner handles all builds and store actions. Earlier binaries are not candidates for the revised source.
 
 12 October 2026. Preserve package com.n1sh.paymi and existing Play App Signing/upload identity. Confirm whether a listing exists before creating anything. Local versionCode 2 is not a safe next production code; inspect console history and use EAS remote autoincrement with a verified increasing code.

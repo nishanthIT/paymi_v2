@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-03",
+  "status": "Source changes validated; native device smoke test outstanding",
+  "checks": {
+    "export_regressions": {
+      "passed": 22,
+      "failed": 0
+    },
+    "pdf_jobs": {
+      "passed": 57,
+      "failed": 0
+    },
+    "browser_paths": {
+      "passed": 37,
+      "failed": 0
+    },
+    "existing_labels_batches_3_to_8": {
+      "passed": 108,
+      "failed": 0
+    },
+    "typescript": "passed",
+    "lint": "passed with one existing useCallback dependency warning in src/app/(app)/chat/[id].tsx:104",
+    "android_hermes_export": "passed"
+  },
+  "not_run": [
+    "Native Android/iOS print and share dialogs (no connected device)",
+    "Physical printer/barcode scan tests",
+    "Existing Batch 2 live-account integration check",
+    "Existing Batch 9 independent barcode-decoder suite",
+    "Signed AAB build or Play Console submission"
+  ],
+  "android_page_size_note": "Expo Android accepts integer points. The requested page is rounded up by less than 1 point per dimension (under 0.353 mm); SVG artwork remains at its configured physical size."
+}
